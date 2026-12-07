@@ -13,6 +13,7 @@
     "check:control": "node tools/check.mjs films/demo/film.html --control",
     "render": "node tools/render.mjs films/demo/film.html --out out/demo.mp4",
     "cues": "node tools/cues.mjs films/demo/film.html",
+    "read": "node tools/read.mjs films/demo/film.html",
     "check:mixed": "node tools/check.mjs films/mixed/film.html",
     "render:mixed": "node tools/render.mjs films/mixed/film.html --out out/mixed.mp4",
     "check:three": "node tools/check.mjs films/three/film.html",

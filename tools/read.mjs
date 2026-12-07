@@ -17,6 +17,7 @@
 //   brief     can it be read for less than 0.4 s + 0.06 s a character (0.17 s for a Chinese, Japanese or Korean one)?
 //             Readable: all of it written, at half its strength or more, and inside the frame. In a handoff a line
 //             of the arriving act counts from the middle of the handoff on, one of the leaving act up to the middle.
+//             A line that is typed out is read while it is typed: its time counts from when half of it is written.
 //             A ticker is not asked: nobody is meant to read every value.
 //   cut off   outside handoffs, is its box partly out of the frame (over 5 % of its width or height) for 0.3 s or more?
 //   faint     is the contrast (WCAG) between its colour and the ground behind it under 3? The ground is the median
@@ -285,9 +286,11 @@ export function judge(line, film) {
   const peak = Math.max(...at.map(s => s.alpha));
   const text = line.ticker ? at[at.length - 1].text : at.reduce((best, s) => (bare(s.text).length >= bare(best).length ? s.text : best), '');
   const whole = bare(text).length, calm = at.filter(s => hand(time(s)) < 0);
+  // written piece by piece (four lengths or more): the reader follows the writing, so half of it is enough to start the clock
+  const typed = !line.ticker && new Set(at.map(s => bare(s.text).length)).size >= 4, enough = typed ? whole / 2 : whole;
   const em = median((calm.length ? calm : at).map(s => s.em));
   const cls = em >= RULES.headline * H - 1e-6 ? 'headline' : em >= RULES.body * H - 1e-6 ? 'body' : 'fine';
-  const good = at.filter(s => (line.ticker || bare(s.text).length >= whole) && s.alpha >= RULES.strength * peak - 1e-9 && edge(s.box, W, H).off <= RULES.edge && counts(s));
+  const good = at.filter(s => (line.ticker || bare(s.text).length >= enough) && s.alpha >= RULES.strength * peak - 1e-9 && edge(s.box, W, H).off <= RULES.edge && counts(s));
   const cut = calm.filter(s => { const e = edge(s.box, W, H); return e.off > RULES.edge && !e.gone; }).length / fps;
   // where to look at it for its ground: the middle of the time it can be read, outside a handoff if there is such a time
   const quiet = good.filter(s => hand(time(s)) < 0), pick = quiet.length ? quiet : good.length ? good : at, look = pick[(pick.length - 1) >> 1];
@@ -299,7 +302,7 @@ export function judge(line, film) {
   }
   return {
     t: time(at[0]), until: (at[at.length - 1].f + 1) / fps, act: film.acts?.[act]?.name ?? String(act), actIndex: act, src: line.src,
-    class: cls, ticker: line.ticker, forms: line.forms, text, px: em, font: line.font, color: look.rgb ? hex(look.rgb) : null, opacity: peak,
+    class: cls, ticker: line.ticker, typed, forms: line.forms, text, px: em, font: line.font, color: look.rgb ? hex(look.rgb) : null, opacity: peak,
     onScreen: at.length / fps, readable, needs: need, cut, contrast: null, ground: null, flags,
     look: { t: time(look), box: look.box, rgb: look.rgb },
   };

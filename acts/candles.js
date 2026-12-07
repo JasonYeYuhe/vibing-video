@@ -80,7 +80,7 @@
         const v = mix(s.lo, s.hi, j / 4), y = s.y(v);
         ctx.strokeStyle = rgba(INK, j === 0 ? 0.3 : 0.09);
         ctx.beginPath(); ctx.moveTo(a.x, y); ctx.lineTo(a.x + a.w, y); ctx.stroke();
-        ctx.fillStyle = rgba(INK, 0.42); ctx.fillText(v.toFixed(1), a.x + a.w + 22, y);
+        ctx.fillStyle = rgba(INK, 0.52); ctx.fillText(v.toFixed(1), a.x + a.w + 22, y);
       }
 
       // finished candles in ink: solid when they closed up, hollow when they closed down

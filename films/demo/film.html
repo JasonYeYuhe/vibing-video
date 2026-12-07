@@ -13,7 +13,7 @@
   // One thread through four acts: the caret that typed the line becomes the head of a flight,
   // lands as the first candle of a chart, and ends as the dot on the i.
   TL.mount(TL.film({
-    width: 1920, height: 1080, fps: 30,
+    width: 1920, height: 1080, fps: 30, tail: 1,
     thread: { color: '#ff5b2e' },
     acts: [
       { use: 'prompt', dur: 2.9, props: { text: '把这些画面，串成一条线', hint: '描述你想要的片子…' } },

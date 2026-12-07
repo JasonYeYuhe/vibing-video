@@ -140,14 +140,17 @@ const FILM = { fps: 30, width: 1280, height: 720, acts: [{ name: 'one', t0: 0, t
 const line = (text, o = {}) => ({ src: '2d', act: o.act ?? 0, face: '700 sans-serif', font: FONT, text, rgb: [242, 242, 242], alpha: o.alpha ?? 1, em: o.em ?? 72, box: o.box || [o.x ?? 100, 200, (o.x ?? 100) + 40 * text.length, 290] });
 const watch = frames => settle(follow(frames), 30).map(l => judge(l, { ...FILM, handoffs: [] }));      // handoffs have a test of their own
 
-test('a line typed letter by letter is one line: its text is the longest form, and it can be read from when it is whole', () => {
+test('a line typed letter by letter is one line: its text is the longest form, and it is read from when half of it is written', () => {
   const frames = [[], ...['T', 'Ty', 'Typ', 'Type', 'Typed'].map(s => [line(s)]), ...Array(24).fill([line('Typed')])];
   const lines = watch(frames);
   assert.equal(lines.length, 1);
   assert.equal(lines[0].text, 'Typed');
   assert.ok(!lines[0].ticker);
   assert.ok(about(lines[0].t, 1 / 30) && about(lines[0].onScreen, 29 / 30));
-  assert.ok(about(lines[0].readable, 25 / 30));               // the four frames in which it was still being written do not count
+  assert.ok(lines[0].typed && about(lines[0].readable, 27 / 30));       // not the two frames in which less than half of it was there
+  // a line that appears in two pieces was not typed: it counts from when it is whole
+  const two = watch([[], [line('Half')], [line('Half')], ...Array(24).fill([line('Half and half')])]);
+  assert.ok(!two[0].typed && about(two[0].readable, 24 / 30));
   assert.deepEqual(lines[0].flags, []);
 });
 
@@ -305,7 +308,7 @@ test('in a real film: a line typed letter by letter is one line and is not brief
   assert.equal(rest.length, 0);
   assert.equal(l.text, 'Typed out');
   assert.ok(!l.ticker && about(l.t, 0.3, 0.04));
-  assert.ok(about(l.readable, 1.9, 0.04), `readable ${l.readable}`);        // whole from 1.1 s to the end
+  assert.ok(l.typed && about(l.readable, 2.4, 0.04), `readable ${l.readable}`);        // half of it is written at 0.6 s (whole at 1.1 s); the film ends at 3
   assert.deepEqual(l.flags, []);
 });
 
@@ -323,7 +326,7 @@ test('in a real film: a word set down letter by letter, each rising into place, 
   assert.equal(rest.length, 0, `lines: ${report.lines.map(x => x.text).join(' | ')}`);
   assert.equal(l.text, 'Glyphs');
   assert.equal(l.class, 'headline');
-  assert.ok(l.readable > 2.2 && l.readable < 2.5, `readable ${l.readable}`);
+  assert.ok(l.readable > 2.4 && l.readable < 2.75, `readable ${l.readable}`);      // from the third letter (0.36 s) at half strength, to the end at 3
   assert.deepEqual(l.flags, []);
 });
 

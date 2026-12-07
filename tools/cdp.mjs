@@ -133,7 +133,7 @@ export async function launch({ width = 1920, height = 1080, scale = 1, tmp = tmp
 
   async function close() {
     try { await send('Browser.close'); } catch { /* already gone */ }
-    await new Promise(r => { if (proc.exitCode !== null) r(); else { proc.once('exit', r); setTimeout(() => { proc.kill('SIGKILL'); r(); }, 3000); } });
+    await new Promise(r => { if (proc.exitCode !== null) r(); else { proc.once('exit', r); setTimeout(() => { proc.kill('SIGKILL'); r(); }, 3000).unref(); } });
     rmSync(profile, { recursive: true, force: true });
   }
 

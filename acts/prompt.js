@@ -69,14 +69,14 @@
 
       ctx.font = '600 19px ui-monospace, "SF Mono", Menlo, monospace';
       ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = '4px';
-      ctx.fillStyle = rgba(INK, 0.42);
+      ctx.fillStyle = rgba(INK, 0.52);                  // (0.42 measured 2.6 : 1 against the paper; tools/read.mjs calls under 3 faint)
       ctx.fillText(s.label, b.x + 8, b.y - 24);
       ctx.letterSpacing = '0px';
 
       // the text: everything settled in one run (so kerning is right), the newest character on its way in
       ctx.font = s.font; ctx.textBaseline = 'middle';
       const hint = s.hint ? 1 - span(s.at[0] - 0.12, s.at[0], u) : 0;
-      if (hint > 0) { ctx.fillStyle = rgba(INK, 0.3 * hint); ctx.fillText(s.hint, x0, cy + 2); }
+      if (hint > 0) { ctx.fillStyle = rgba(INK, 0.46 * hint); ctx.fillText(s.hint, x0, cy + 2); }
       const settled = k >= 1 ? n : n - 1;
       ctx.fillStyle = INK;
       if (settled > 0) ctx.fillText(s.text.slice(0, settled), x0, cy + 2);

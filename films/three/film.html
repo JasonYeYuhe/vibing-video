@@ -20,10 +20,10 @@
   // The caret that typed the line becomes a ball rolling between clay shapes, comes to rest in a ring,
   // and leaves as the rule under the word.
   TL.mount(TL.film({
-    width: 1920, height: 1080, fps: 30,
+    width: 1920, height: 1080, fps: 30, tail: 1,
     thread: { color: '#ff5b2e' },
     acts: [
-      { use: 'prompt', dur: 3.6, props: { text: '用 Three.js 搭一幕，接到这条线上', hint: '描述你想要的片子…' } },
+      { use: 'prompt', dur: 4.3, props: { text: '用 Three.js 搭一幕，接到这条线上', hint: '描述你想要的片子…' } },
       { use: 'clay', dur: 5.2, handoff: { dur: 1.1, scale: 0.6, turn: 5 } },                                   // dive into the caret: the table is inside it
       { use: 'wordmark', dur: 3.6, props: { tag: 'Three.js 的一幕，也在这条线上' }, handoff: { dur: 1.1, scale: 2, turn: -6 } },   // pull back to the lockup
     ],

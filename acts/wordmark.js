@@ -79,7 +79,8 @@
       }
 
       if (s.tag) {
-        const k = span(s.hop[0] + 0.25, s.hop[1] + 0.35, u);
+        // as soon as the rule is drawn, while the thread is still gathering: a line of words needs its seconds
+        const k = span(1.2, 1.85, u);
         if (k > 0) {
           ctx.font = '400 36px system-ui, -apple-system, "PingFang SC", "Hiragino Sans", sans-serif';
           ctx.textAlign = 'center'; ctx.letterSpacing = '6px';

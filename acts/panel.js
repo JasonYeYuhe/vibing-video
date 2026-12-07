@@ -30,7 +30,7 @@
         padding: 62px 72px; display: flex; gap: 76px; border-radius: 44px; background: #fffdf8;
         border: 1.5px solid rgba(21,23,28,.12); box-shadow: 0 28px 70px rgba(21,23,28,.16); }
       .tl-panel .left { width: 492px; flex: none; }
-      .tl-panel .kicker { font: 600 19px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 4px; color: rgba(21,23,28,.42); }
+      .tl-panel .kicker { font: 600 19px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 4px; color: rgba(21,23,28,.52); }
       .tl-panel .title { margin: 16px 0 40px; font-size: 50px; line-height: 1.16; font-weight: 600; letter-spacing: -.5px; }
       .tl-panel .row { display: grid; grid-template-columns: 1fr auto; row-gap: 15px; margin-top: 30px; font-size: 24px; }
       .tl-panel .name { color: rgba(21,23,28,.62); }
@@ -48,7 +48,7 @@
       .tl-panel .cell i { position: absolute; inset: 0; border-radius: 9px; }
       .tl-panel .sh { background: rgba(21,23,28,.24); }
       .tl-panel .note { position: absolute; left: 0; right: 0; bottom: 0; text-align: center;
-        font: 500 17px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 1px; color: rgba(21,23,28,.4); }
+        font: 500 17px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 1px; color: rgba(21,23,28,.52); }
 
       /* the entrance is plain CSS */
       .tl-panel .kicker, .tl-panel .title, .tl-panel .row, .tl-panel .note { animation: tl-panel-rise .6s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0s); }

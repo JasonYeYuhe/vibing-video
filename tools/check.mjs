@@ -70,14 +70,14 @@ try {
   const within = (list, t0, t1) => list.filter(j => j.t >= t0 - dt && j.t <= t1 + dt);
   const name = h => `${h.from} → ${h.to}`, wide = Math.max(8, ...film.handoffs.map(h => name(h).length));
   const style = h => (h.flood ? 'flood' : h.via || 'iris');
-  console.log(`  ${'handoff'.padEnd(wide)}   via     window            thread on screen   jumps   cuts   verdict`);
+  console.log(`  ${'handoff'.padEnd(wide)}   via       window            thread on screen   jumps   cuts   verdict`);
   for (const h of film.handoffs) {
     const i0 = Math.floor(h.t0 * film.fps), i1 = Math.ceil(h.t1 * film.fps), seen = model.probes.slice(i0, i1 + 1);
     const on = seen.filter(p => p[4]).length / seen.length, jumps = within(model.jumps, h.t0, h.t1), cut = within(cuts, h.t0, h.t1);
     const carried = on === 1 && !jumps.length && !cut.length;
     if (!carried) ok = false;
     report.handoffs.push({ from: h.from, to: h.to, via: style(h), t0: h.t0, t1: h.t1, threadOnScreen: on, jumps, cuts: cut, carried });
-    console.log(`  ${name(h).padEnd(wide)}   ${style(h).padEnd(5)}   ${fmt(h.t0).padStart(5)}–${fmt(h.t1).padEnd(5)} s     ${(Math.round(on * 100) + ' %').padStart(5)}              ${String(jumps.length).padStart(2)}      ${a['no-picture'] ? ' –' : String(cut.length).padStart(2)}    ${carried ? 'carried' : 'CUT'}`);
+    console.log(`  ${name(h).padEnd(wide)}   ${style(h).padEnd(7)}   ${fmt(h.t0).padStart(5)}–${fmt(h.t1).padEnd(5)} s     ${(Math.round(on * 100) + ' %').padStart(5)}              ${String(jumps.length).padStart(2)}      ${a['no-picture'] ? ' –' : String(cut.length).padStart(2)}    ${carried ? 'carried' : 'CUT'}`);
   }
   console.log('');
 

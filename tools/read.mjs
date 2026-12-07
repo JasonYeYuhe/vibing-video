@@ -3,45 +3,43 @@
 //
 //   node tools/read.mjs films/demo/film.html
 //   node tools/read.mjs films/demo/film.html --json out/demo.read.json     every line, fine print included
-//   options: --strict (exit 1 when any line is flagged)   --json alone prints the report instead of the table
+//   options: --strict (exit 1 when any line is flagged; otherwise 0)   --json alone prints the report instead of the table
 //
-// The film is watched from outside, one frame at a time. In the page, fillText and strokeText are wrapped so that
-// every piece of text a 2-D act draws during a seek is noted with its font, colour and place, and after each seek
-// the text nodes under .tl-stage are walked for what the HTML acts show. The pieces of one frame are put together
-// into lines (an act often sets a word down glyph by glyph) and every line is followed through the film: a line
-// being typed is one line, whose text is its longest form; a line whose text keeps changing in place is a ticker.
+// The film is watched from outside, frame by frame. In the page, fillText and strokeText are wrapped so that every
+// piece of text a 2-D act draws during a seek is noted with its font, colour and place; after each seek the text
+// nodes under .tl-stage are walked for what the HTML acts show. The pieces of a frame are put together into lines
+// (an act often sets a word down glyph by glyph) and each line is followed through the film: a line being typed is
+// one line, whose text is its longest form; a line whose text keeps being replaced in place is a ticker.
 //
 // Lines are sorted by their size on screen against the height of the frame: an em of 3 % or more is a headline,
 // 2 % or more is body, anything smaller is fine print (axis labels, captions — counted, never judged).
 // Headlines and body are asked three things:
-//   brief     is it readable for less than 0.4 s + 0.06 s a character (0.17 s for a Chinese, Japanese or Korean one)?
+//   brief     can it be read for less than 0.4 s + 0.06 s a character (0.17 s for a Chinese, Japanese or Korean one)?
 //             Readable: all of it written, at half its strength or more, and inside the frame. In a handoff a line
 //             of the arriving act counts from the middle of the handoff on, one of the leaving act up to the middle.
 //             A ticker is not asked: nobody is meant to read every value.
 //   cut off   outside handoffs, is its box partly out of the frame (over 5 % of its width or height) for 0.3 s or more?
 //   faint     is the contrast (WCAG) between its colour and the ground behind it under 3? The ground is the median
-//             colour of a thin ring around the line's box, in one screenshot from the middle of its time on screen.
+//             colour of a thin ring around the line's box, in one screenshot from the middle of its readable time.
 //
-// What is approximate, said plainly:
-//   · Only text that is text is seen: fillText / strokeText on a canvas in the page, and text nodes. Text inside a
-//     WebGL act, text drawn to an offscreen canvas and copied in, text in an image or an SVG path is invisible here.
-//   · Nothing is known about what covers a line. A line hidden behind another layer, clipped by a canvas clip or an
-//     overflow, or not yet uncovered by the opening of a handoff still counts as on screen. The middle-of-the-handoff
-//     rule stands in for the last of these.
-//   · A box is the font's box (advance width, font ascent and descent), not the ink, and after a rotation it is the
-//     upright box around the turned one. So "cut off" can be a few pixels early for a line that is turned.
-//   · "Half its strength" is measured against the strongest the line ever gets, so a caption set in 40 % ink is not
-//     called absent; what its paleness costs shows in the contrast, which is worked out for the line at its strongest.
-//   · The size of HTML text is its computed font-size times the scale of the transforms above it (the square root of
-//     the determinant, so a turn does not count as growth). CSS zoom and perspective are not followed.
-//   · Glyphs are joined into a line when they share a font and a colour and one starts where the other ends, on
-//     nearly the same baseline (half an em of play, so a letter still rising into place belongs to its word).
-//     Letters that arrive out of order, or from further away, are seen as lines of their own until they land.
-//   · Which act a line belongs to is read from the stage (lib/throughline.js gives every act one layer, in order).
-//     On a page built differently the act is taken from the clock, and the handoff rule then never withholds time.
-//   · The ground is one ring in one frame. A line over a moving or busy ground gets one number for all of it; a
-//     ground that is a gradient, or a line in a tight pill, can be read wrong. A fill that is not a plain colour
-//     (a gradient, a pattern) is reported as unknown, never as faint.
+// What is approximate:
+//   · Only text that is text is seen: fillText / strokeText on a canvas in the page, and text nodes. Text in a WebGL
+//     act, on an offscreen canvas that is copied in, in an image, in SVG or made by CSS (::before) is not.
+//   · Nothing is known about what covers a line: another layer, a canvas clip, an overflow, the opening of a handoff
+//     that has not reached it yet. The middle-of-the-handoff rule stands in for the last of these.
+//   · A box is the font's box (advance width, font ascent and descent), not the ink; after a rotation it is the
+//     upright box around the turned one, so a turned line can count as cut off a little early.
+//   · "Half its strength" is against the strongest the line ever gets, so a caption set in 40 % ink is not absent
+//     all film long. What its paleness costs shows in the contrast, worked out for the line at its strongest.
+//   · The size of HTML text is its computed font-size times the scale of the transforms above it (√|det|, so a turn
+//     is not growth). CSS zoom and perspective are not followed.
+//   · Glyphs are joined when they share font and colour and one starts where the other ends, with half an em of
+//     play in the baseline (a letter still rising belongs to its word). Letters that arrive out of order or from
+//     further away are lines of their own until they land, and a caret drawn as a character makes typing a ticker.
+//   · Which act a line belongs to is read from the stage (lib/throughline.js gives each act one layer, in order).
+//     On a page built otherwise the act is taken from the clock, and the handoff rule then withholds nothing.
+//   · The ground is one ring in one frame: over a busy or moving ground, or in a tight pill, it can be read wrong.
+//     A fill that is not a plain colour (a gradient, a pattern) is reported as unknown, never as faint.
 
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -169,20 +167,21 @@ export function mergeGlyphs(calls) {
   for (const set of sets.values()) {
     const d = set[0].dir, pos = b => b.L[0] * d[0] + b.L[1] * d[1];
     set.sort((p, q) => pos(p) - pos(q));
-    let text = '', ink = 0, alpha = 0, em = 0;
-    set.forEach((b, i) => {
-      const prev = set[i - 1];
+    let text = '', ink = 0, alpha = 0, em = 0, pieces = 0, prev = null;
+    for (const b of set) {
+      if (prev && b.c.text === prev.c.text && pos(b) - pos(prev) <= 0.5 * prev.len) continue;      // a letter drawn twice came in with its neighbours
       // a gap wider than tracking would leave was a space the act did not draw (a guess; spaces are never compared or timed)
       if (prev && pos(b) - pos(prev) - prev.len > 0.18 * b.em && !/\s$/.test(text) && !/^\s/.test(b.c.text)) text += ' ';
       text += b.c.text;
       const n = bare(b.c.text).length;
-      ink += n; alpha += b.alpha * n; em += b.em / set.length;
-    });
+      ink += n; alpha += b.alpha * n; em += b.em; pieces++;
+      prev = b;
+    }
     if (!ink) continue;
     const xs = set.flatMap(b => b.corners.map(p => p[0])), ys = set.flatMap(b => b.corners.map(p => p[1]));
     lines.push({
       src: '2d', act: set[0].c.act ?? null, text: tidy(text), font: set[0].c.font, face: face(set[0].c.font),
-      rgb: set[0].rgb, alpha: alpha / ink, em, pieces: set.length,
+      rgb: set[0].rgb, alpha: alpha / ink, em: em / pieces, pieces,
       box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
     });
   }
@@ -312,7 +311,7 @@ export function judge(line, film) {
  * Runs in the film's page (it is sent there as source, so it may use nothing from this file).
  * Leaves window.__read.frame(t, before): seek to t and say what text is on screen then, in film pixels.
  */
-function instrument(W, H, nActs) {
+function instrument(W, nActs) {
   if (window.__read) return true;
   const R = window.__read = { on: false, calls: [] };
   const proto = CanvasRenderingContext2D.prototype;
@@ -329,7 +328,7 @@ function instrument(W, H, nActs) {
           color: typeof paint === 'string' ? paint : null, alpha: this.globalAlpha,
           m: [m.a, m.b, m.c, m.d, m.e, m.f], x0: left, x1: left + w, y0: y - tm.fontBoundingBoxAscent, y1: y + tm.fontBoundingBoxDescent,
         });
-      } catch (e) { /* text that cannot be measured is text that is not reported; the film still draws it */ }
+      } catch { /* text that cannot be measured is text that is not reported; the film still draws it */ }
       return real.apply(this, arguments);
     };
   }
@@ -452,7 +451,7 @@ export async function read(path, { query = {}, tmp, progress } = {}) {
   }
   const { browser, page, film } = await open(file, { query, tmp });
   try {
-    await page.eval(`(${instrument})(${film.width}, ${film.height}, ${film.acts.length})`);
+    await page.eval(`(${instrument})(${film.width}, ${film.acts.length})`);
     const n = Math.max(1, Math.round(film.duration * film.fps)), frames = [], moved = [];
     for (let i = 0; i < n; i++) {
       const got = await page.eval(`__read.frame(${i / film.fps}, ${i ? (i - 1) / film.fps : null})`);
@@ -494,13 +493,15 @@ export async function read(path, { query = {}, tmp, progress } = {}) {
 export function table(report) {
   const rows = report.lines.filter(l => l.class !== 'fine'), short = s => { const c = [...s]; return c.length > 40 ? c.slice(0, 39).join('') + '…' : s; };
   const wa = Math.max(3, ...rows.map(l => l.act.length)), wf = Math.max(5, ...rows.map(l => l.flags.join(', ').length));
-  const out = [`${'s'.padStart(7)}  ${'act'.padEnd(wa)}  ${'class'.padEnd(8)}  ${'px'.padStart(4)}  ${'readable'.padStart(8)}  ${'needs'.padStart(6)}  ${'contrast'.padStart(8)}  ${'flags'.padEnd(wf)}  text`];
+  // "readable" is the time that is judged (see brief, above); how long a line is there at all is onScreen in the JSON
+  const out = rows.length ? [`${'s'.padStart(7)}  ${'act'.padEnd(wa)}  ${'class'.padEnd(8)}  ${'px'.padStart(4)}  ${'readable'.padStart(8)}  ${'needs'.padStart(6)}  ${'contrast'.padStart(8)}  ${'flags'.padEnd(wf)}  text`] : [];
   for (const l of rows) {
     out.push(`${fmt(l.t).padStart(7)}  ${l.act.padEnd(wa)}  ${l.class.padEnd(8)}  ${String(Math.round(l.px)).padStart(4)}  ${fmt(l.readable).padStart(8)}  ${(l.ticker ? '–' : fmt(l.needs)).padStart(6)}  ${(l.contrast === null ? '?' : fmt(l.contrast, 1)).padStart(8)}  ${l.flags.join(', ').padEnd(wf)}  ${short(l.text)}${l.ticker ? `  (ticker, ${l.forms} values)` : ''}`);
   }
   const count = f => rows.filter(l => l.flags.includes(f)).length, bad = rows.filter(l => l.flags.length).length;
   const why = ['brief', 'cut off', 'faint'].filter(count).map(f => `${count(f)} ${f}`).join(', '), blind = rows.filter(l => l.contrast === null).length;
-  out.push('', `${report.finePrint} fine-print ${report.finePrint === 1 ? 'line' : 'lines'} (under ${Math.round(RULES.body * report.height)} px on screen; counted, not judged)`);
+  if (rows.length) out.push('');
+  out.push(`${report.finePrint} fine-print ${report.finePrint === 1 ? 'line' : 'lines'} (under ${Math.round(RULES.body * report.height)} px on screen; counted, not judged)`);
   out.push((rows.length ? `${rows.length} ${rows.length === 1 ? 'line' : 'lines'} to read in ${fmt(report.duration, 1)} s: ${bad ? `${bad} flagged (${why})` : 'all of them can be read'}` : `No headline or body text in ${fmt(report.duration, 1)} s`)
     + (blind ? ` · contrast unknown for ${blind}` : '')
     + (report.unseen.length ? ` · text inside WebGL acts (${report.unseen.join(', ')}) is not seen` : ''));
@@ -515,6 +516,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(resolve(proce
   const tty = process.stdout.isTTY && a.json !== true;
   const report = await read(film, { tmp: a.tmp, progress: (i, n) => { if (tty && i % 30 === 0) process.stdout.write(`\r  reading frames ${i}/${n}`); } });
   if (tty) process.stdout.write('\r' + ' '.repeat(40) + '\r');
+  if (report.errors.length) console.error(`the page reported errors while it was read:\n  ${report.errors.join('\n  ')}`);
   if (a.json === true) console.log(JSON.stringify(report, null, 2));
   else {
     if (a.json) { const out = resolve(a.json); mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, JSON.stringify(report, null, 2) + '\n'); }

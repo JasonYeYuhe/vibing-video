@@ -15,6 +15,7 @@
   //   sweep   a thin bar crossing fast, its motion declared                                        → must pass
   //   tilted  an HTML node turned by 30° as the thread                                             → its own size and turn, not its box
   //   manygl  twenty WebGL acts in one film, more than a browser keeps contexts for                → every one must still draw
+  //   turnover  a flip out of an act whose thread is an HTML node                                  → measured flat, whatever turn the plate was left with
   const CASE = new URLSearchParams(location.search).get('case') || 'dim', BOX = [1000, 600];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const thread = (s, u) => ({ x: 200 + 30 * clamp(u, 0, 2), y: 480, w: 16, h: 16 });
@@ -90,6 +91,7 @@
   const acts = CASE === 'dive' ? [{ use: 'quiet', dur: 1.2 }, { use: 'deep', dur: 1.2, handoff: { dur: 0.3, scale: 0.002 } }]
     : CASE === 'dense' ? [{ use: 'page', dur: 2 }]
     : CASE === 'tilted' ? [{ use: 'tilted', dur: 1 }]
+    : CASE === 'turnover' ? [{ use: 'tilted', dur: 1 }, { use: 'quiet', dur: 1, handoff: { via: 'flip', dur: 1 } }]
     : CASE === 'manygl' ? Array.from({ length: 20 }, (_, i) => ({ use: 'flat', dur: 1.2, props: { tone: i / 19 }, handoff: i ? { dur: 0.3 } : undefined }))
     : [{ use: 'quiet', dur: 2 }];
   TL.mount(TL.film({ width: 1280, height: 720, fps: 30, thread: { color: '#ff5b2e', glow: 0 }, acts }), document.getElementById('stage'));

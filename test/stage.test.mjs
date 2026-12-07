@@ -332,6 +332,24 @@ test('an HTML thread that is turned is measured as itself, not as the upright bo
 
 // ── what a film and its acts say about themselves
 
+test('a flip out of an act whose thread is an HTML node: the thread is where the film says, whatever was painted before', { skip: noChrome }, async () => {
+  const { browser, page } = await open(holes, { query: { case: 'turnover' } });
+  try {
+    const orange = img => { let n = 0, sx = 0, sy = 0; for (let y = 0, i = 0; y < img.height; y++) for (let x = 0; x < img.width; x++, i += 3) if (img.data[i] > 230 && Math.abs(img.data[i + 1] - 0x5b) < 40 && Math.abs(img.data[i + 2] - 0x2e) < 40) { n++; sx += x + 0.5; sy += y + 0.5; } return { n, x: sx / n, y: sy / n }; };
+    const shot = async t => { await page.eval(`throughline.seek(${t})`); return page.shot(); };
+    // in film order, so that every instant is asked about with the plate still turned from the one before
+    // (not the instants nearest edge on: there the hinge is as bright as the thread, and it is not the thread)
+    for (const t of [0.9, 1.15, 1.3, 1.38, 1.42]) {
+      const sees = orange(decode(await shot(t))), says = await page.eval(`throughline.probe(${t}).thread`);
+      assert.ok(sees.n > 500 && Math.hypot(sees.x - says[0], sees.y - says[1]) < 2.5, `at ${t} s the thread is drawn at ${sees.x.toFixed(0)}, ${sees.y.toFixed(0)} and the film says ${says[0].toFixed(0)}, ${says[1].toFixed(0)}`);
+    }
+    const after = await shot(1.36);
+    await shot(0.2);
+    assert.ok(after.equals(await shot(1.36)), 'the same instant gives the same picture whether the plate was turned before it or lay flat');
+    assert.deepEqual(page.errors, []);
+  } finally { await browser.close(); }
+});
+
 test('a film lists its cues in order, an act gets the defaults of the props it was not handed, and the catalogue says what it takes', { skip: noChrome }, async () => {
   const { browser, page, film } = await open(styles);
   try {

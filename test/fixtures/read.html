@@ -28,7 +28,7 @@
         ctx.fillText('fig. 1', X, BASE + 60);                                      // fine print: 11 px on screen
       }
       if (CASE === 'brief' && u >= 0.99 && u < 1.19) ctx.fillText('Blink', X, BASE);              // six frames: 0.2 s
-      if (CASE === 'cutoff') ctx.fillText('Cut off here', 760, BASE);                                // runs out of the right edge
+      if (CASE === 'cutoff') ctx.fillText('Cut off here', 860, BASE);                                // runs out of the right edge, in any font
       if (CASE === 'faint') ctx.fillText('Hard to see', X, BASE);                                    // #777 on #808080
       if (CASE === 'typing') {                                                                       // a letter every tenth of a second, then held
         const n = Math.min(9, Math.floor((u - 0.185) / 0.1));

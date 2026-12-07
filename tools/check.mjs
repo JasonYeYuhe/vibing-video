@@ -4,13 +4,15 @@
 //   node tools/check.mjs films/demo/film.html
 //   node tools/check.mjs films/demo/film.html --control     the same film as a slideshow; the checker must reject it
 //   options: --json report.json   --no-picture (skip the screenshot pass)   --shrink 0.25   --calm 1440
+//            --no-steady (leave everything faster than --calm to the cut test, as before 0.5)
 //
 // Five questions, each answered by measuring:
 //   model    does the film's own description of itself (thread, camera, the opening of each act) jump anywhere?
 //   picture  do the rendered frames jump anywhere? (independent of what the film says about itself)
 //   local    is any small part of the picture switched on or off at once, or does anything flicker?
-//            (looked for wherever the film travels less than --calm px a second; an act that ticks digits over or
-//            sets letters down says where with `steps`, and what changes there is counted, not judged)
+//            (where the film travels more than --calm px a second the pictures are first held steady against the
+//            camera, which the film reports exactly; an act that ticks digits over or sets letters down says where
+//            with `steps`, and what changes there is counted, not judged)
 //   thread   is the thread on screen and visible the whole time?
 //   repeat   does seeking to the same instant twice, in a different order, give the same pixels?
 // Rhythm is reported as numbers, not judged.
@@ -42,10 +44,10 @@ try {
 
   // ── picture: screenshot every frame small, and halve the interval wherever much of the frame changes;
   //    local: follow every patch that changes while the film is calm, to see whether it moved or was switched
-  let seen = { cuts: [], pops: [], steps: 0, biggest: 0, suspects: 0, examined: 0, skipped: 0, taken: { small: 0, full: 0, seconds: 0 } };
+  let seen = { cuts: [], pops: [], steps: 0, biggest: 0, suspects: 0, examined: 0, steadied: 0, skipped: 0, taken: { small: 0, full: 0, seconds: 0 } };
   if (!a['no-picture']) {
     seen = await measure.pictures(page, film, {
-      moved: model.moved, shrink: Number(a.shrink || 0.25), calm: Number(a.calm || 1440),
+      moved: model.moved, shrink: Number(a.shrink || 0.25), calm: Number(a.calm || 1440), steady: !a['no-steady'],
       progress: (i, n) => { if (process.stdout.isTTY && i % 30 === 0) process.stdout.write(`\r  looking at frames ${i}/${n}`); },
     });
     if (process.stdout.isTTY) process.stdout.write('\r' + ' '.repeat(40) + '\r');
@@ -97,7 +99,7 @@ try {
   if (a['no-picture']) line('local', 'skipped', null);
   else if (flickers.length) line('local', `${flickers.length} flicker(s): ${flickers.slice(0, 3).map(where).join(', ')}${flickers.length > 3 ? ', …' : ''}`, false);
   else if (stray.length) line('local', `${stray.length} part(s) of the picture switched at once: ${stray.slice(0, 3).map(where).join(', ')}${stray.length > 3 ? ', …' : ''}`, false);
-  else line('local', `nothing switched at once in ${seen.examined} calm frames (${seen.skipped} faster ones left to the cut test)${seen.steps ? ` · ${seen.steps} steps where acts said they step` : ''}`, true);
+  else line('local', `nothing switched at once in ${seen.examined} calm frames${seen.steadied ? ` and ${seen.steadied} fast ones held steady` : ''} (${seen.skipped} left to the cut test)${seen.steps ? ` · ${seen.steps} declared steps` : ''}`, true);
   // a step box is a place the check does not look. Said, not judged — but a big one is worth a second thought
   if (!a['no-picture'] && seen.stepShare > 0.1) line('', `step boxes cover up to ${Math.round(seen.stepShare * 100)} % of the picture at once: nothing switched in there is looked at`, null);
 
@@ -124,7 +126,7 @@ try {
   const brief = p => ({ t: p.t, share: p.share, box: p.box, act: p.act });
   Object.assign(report, {
     model: { jumps: model.jumps, fastest: Math.max(...model.moved) }, picture: a['no-picture'] ? null : { cuts, biggest, suspects, taken },
-    local: a['no-picture'] ? null : { examined: seen.examined, skipped: seen.skipped, flickers: flickers.map(brief), pops: stray.map(brief), steps: seen.steps, stepShare: seen.stepShare },
+    local: a['no-picture'] ? null : { examined: seen.examined, steadied: seen.steadied, skipped: seen.skipped, flickers: flickers.map(brief), pops: stray.map(brief), steps: seen.steps, stepShare: seen.stepShare },
     thread: { onScreen: onAll, thinnest: thin }, repeat: { same, of: times.length },
     rhythm: { acts: durs, still, longestRest: rest * dt, handoffs: ways }, pass: ok,
   });

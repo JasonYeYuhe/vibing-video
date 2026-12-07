@@ -273,10 +273,10 @@ test('in a real film: things that drift, cross fast or fade are not pops, and ne
 // ── cases from a review of the checker: three it used to miss, three it must not start calling mistakes
 
 const holes = fileURLToPath(new URL('./fixtures/holes.html', import.meta.url));
-async function watchHole(name) {
+async function watchHole(name, options = {}) {
   const measure = await import('../tools/measure.mjs');
   const { browser, page, film } = await open(holes, { query: { case: name } });
-  try { const model = await measure.model(page, film); return Object.assign(await measure.pictures(page, film, { moved: model.moved }), { jumps: model.jumps, fastest: Math.max(...model.moved) }); }
+  try { const model = await measure.model(page, film); return Object.assign(await measure.pictures(page, film, { moved: model.moved, ...options }), { jumps: model.jumps, fastest: Math.max(...model.moved) }); }
   finally { await browser.close(); }
 }
 
@@ -301,6 +301,28 @@ test('not mistakes: a dive five hundred times deeper in nine frames, a page of s
     assert.deepEqual(seen.cuts, [], `cuts in "${name}"`);
     assert.deepEqual(seen.pops, [], `pops in "${name}"`);
   }
+});
+
+test('under a fast camera: a square switched on in mid-pan is found once the picture is held steady against the camera, and the same pan with nothing switched in it passes', { skip: noChrome }, async () => {
+  const rush = await watchHole('rush');
+  assert.ok(rush.fastest > 100, `the camera is fast (${Math.round(rush.fastest)} px in a frame; calm is 48)`);
+  assert.ok(rush.steadied >= 17 && rush.skipped === 0, `every fast interval was looked through (${rush.steadied} held steady, ${rush.skipped} given up)`);
+  assert.deepEqual(rush.cuts, []);
+  assert.equal(rush.pops.length, 1);
+  const pop = rush.pops[0];
+  assert.ok(pop.steadied && Math.abs(pop.t - 0.6123) < 0.001, `found at ${pop.t} s`);
+  // where the square is on screen at that instant (not a frame later, where the steadied picture has it), in the small
+  // picture: of the act's 3000 × 600 box a 1000 × 600 window is in view, fitted to 90 % of 1280 × 720
+  const k = Math.min(1280 / 1000, 720 / 600) * 0.9 / 4, x = 320 / 2 + (1700 + 15 - (2000 * (pop.to - 0.3) / 0.6 + 500)) * k, y = 180 / 2 + (4 + 15 - 300) * k;
+  assert.ok(Math.abs((pop.box[0] + pop.box[2]) / 2 - x) < 3 && Math.abs((pop.box[1] + pop.box[3]) / 2 - y) < 3, `at ${pop.box} (the square is at ${x.toFixed(0)}, ${y.toFixed(0)})`);
+  const clean = await watchHole('rushclean');
+  assert.ok(clean.steadied >= 17);
+  assert.deepEqual(clean.pops, []);
+  assert.deepEqual(clean.cuts, []);
+  // and it is the steadying that finds it: left to the cut test, as before 0.5, those intervals say nothing
+  const blind = await watchHole('rush', { steady: false });
+  assert.ok(blind.skipped >= 17 && blind.steadied === 0);
+  assert.deepEqual(blind.pops, []);
 });
 
 test('a film with more WebGL acts than a browser keeps contexts for still draws every one of them, and the same as before', { skip: noChrome }, async () => {

@@ -28,9 +28,11 @@ export function model(page, film) {
 /**
  * The pictures: every frame small, the interval halved wherever much of the frame changes (cuts), and every patch
  * that changes while the film is calm followed to see whether it moved or was switched (pops, flickers).
+ * Where the film is not calm, the pictures are held steady against the camera first (`steady: false` leaves those
+ * intervals to the cut test alone, as before 0.5).
  * `moved` is model().moved. → what look() returns, plus taken: { small, full, seconds }.
  */
-export async function pictures(page, film, { moved = [], shrink = 0.25, calm = 1440, progress } = {}) {
+export async function pictures(page, film, { moved = [], shrink = 0.25, calm = 1440, steady = true, progress } = {}) {
   const frames = Math.round(film.duration * film.fps), dt = 1 / film.fps, taken = { small: 0, full: 0 }, clock = Date.now();
   let width = 0;
   const grab = async t => { taken.small++; await page.eval(`throughline.seek(${t})`); const img = decode(await page.shot({ shrink })); width = img.width; return img.data; };
@@ -41,6 +43,10 @@ export async function pictures(page, film, { moved = [], shrink = 0.25, calm = 1
   const seen = await look(grab, {
     frames, dt, duration: film.duration, width, moved, calm: calm / film.fps, progress,
     sharp: exact ? sharp : undefined,
+    // the camera, for holding fast intervals steady. A flip turns the acts out of the plane: there is no one camera then
+    lens: steady ? async t => ((film.handoffs || []).some(h => h.via === 'flip' && t >= h.t0 && t <= h.t1) ? null : page.eval(`throughline.probe(${t}).lens || null`)) : undefined,
+    inner: async (a, b) => page.eval(`throughline.inner ? throughline.inner(${a}, ${b}) : 0`),
+    scale: film.width / width,
     allowed: async t => (await page.eval(`throughline.steps ? throughline.steps(${t}) : []`)).map(b => b.map(v => v * shrink)),
   });
   taken.seconds = Math.round((Date.now() - clock) / 100) / 10;

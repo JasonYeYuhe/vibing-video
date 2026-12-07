@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findJump, findCut, changed, regions, soften, shrinkBy, look } from '../tools/continuity.mjs';
+import { findJump, findCut, changed, regions, soften, shrinkBy, look, warp, between, unseen } from '../tools/continuity.mjs';
 import { decode, encode } from '../tools/png.mjs';
 
 // travel() for a point whose position is pos(t)
@@ -131,11 +131,57 @@ test('fine detail that settles by a fraction of a pixel is not a pop, though eve
   assert.deepEqual((await watch(comb)).pops, []);
 });
 
-test('under a fast camera only the cut test is asked', async () => {
+test('under a fast camera, with nothing known about the camera, only the cut test is asked', async () => {
   const seen = await watch(t => (t >= 0.4123 ? [[70, 20, 9, 9]] : []), { moved: new Array(30).fill(200) });
   assert.deepEqual(seen.pops, []);
   assert.equal(seen.examined, 0);
   assert.equal(seen.skipped, 30);
+});
+
+// ── holding the picture steady: a camera that slides right at 45 px a frame over a ground with furniture on it
+const SLIDE = 1350, furniture = [[10, 8, 14, 20], [60, 30, 30, 8], [130, 12, 6, 40], [200, 40, 40, 10], [250, 5, 12, 12], [330, 22, 25, 25]];
+const seenBy = (t, extra = []) => [...furniture, ...extra].map(([x, y, w, h, a]) => [x - SLIDE * t, y, w, h, a]);
+const cam = t => [1, 0, 0, 1, -SLIDE * t, 0], lens = async t => cam(t);
+
+test('between() two cameras says where a pixel was, and unseen() which pixels the earlier camera did not have', () => {
+  assert.deepEqual(between([1, 0, 0, 1, -30, 0], [1, 0, 0, 1, -75, 0]), [1, 0, 0, 1, 45, 0]);         // 45 px further right in the earlier picture
+  assert.deepEqual(between([2, 0, 0, 2, 0, 0], [1, 0, 0, 1, 0, 0], 4), [2, 0, 0, 2, 0, 0]);           // a zoom is a zoom at any size of picture
+  assert.deepEqual(between([1, 0, 0, 1, -40, 8], [1, 0, 0, 1, 0, 0], 4), [1, 0, 0, 1, -10, 2]);       // a slide is in the picture's own pixels
+  const hole = unseen(SW, SH, [1, 0, 0, 1, 45, 0], 0);
+  assert.equal(hole.count, 45 * SH);
+  assert.ok(hole[SW - 45] === 1 && hole[SW - 46] === 0, 'the strip that came into frame, and nothing else');
+});
+
+test('warp() redraws a picture as the other camera saw it: exactly for whole pixels, in between for a part of one', () => {
+  const a = scene(seenBy(0)), b = scene(seenBy(1 / 30)), m = between(cam(0), cam(1 / 30)), hole = unseen(SW, SH, m);
+  const held = warp(a, SW, m, b, hole);
+  assert.equal(changed(held, b, 0), 0, 'a slide by whole pixels leaves nothing over');
+  assert.ok(changed(a, b) > 0.05, 'though the pictures themselves differ a good deal');
+  const half = warp(scene([[40, 20, 10, 10]]), SW, [1, 0, 0, 1, 0.5, 0]);
+  assert.equal(half[(25 * SW + 39) * 3], Math.round(20 + (235 - 20) / 2));          // the left edge, half a pixel over
+  assert.equal(half[(25 * SW + 44) * 3], 235);
+});
+
+test('held steady, a thing switched on under a fast camera is a pop; the furniture going by is not, nor a thing that moves on it', async () => {
+  const moved = new Array(30).fill(45 * 4), fast = { moved, lens };
+  const seen = await watch(t => seenBy(t, t >= 0.2123 ? [[330, 4, 9, 9]] : []), fast);
+  assert.equal(seen.steadied, 30);
+  assert.equal(seen.pops.length, 1);
+  assert.ok(seen.pops[0].steadied && Math.abs(seen.pops[0].t - 0.2123) < 1 / 30 / 64, `found at ${seen.pops[0].t}`);
+  // its box is where the square is in the picture at that instant, not where the camera at the end of the frame has it (28 px on)
+  const box = seen.pops[0].box, x = 330 - SLIDE * seen.pops[0].to + 4.5;
+  assert.ok(Math.abs((box[0] + box[2]) / 2 - x) < 2 && Math.abs((box[1] + box[3]) / 2 - 8.5) < 2, `at ${box} (the square is at ${x.toFixed(1)}, 8.5)`);
+  assert.deepEqual((await watch(t => seenBy(t), fast)).pops, []);
+  assert.deepEqual((await watch(t => seenBy(t, [[300 + 120 * t, 4, 9, 9]]), fast)).pops, []);
+  // a camera that says nothing for an interval (a flip) leaves it to the cut test
+  const mute = await watch(t => seenBy(t), { moved, lens: async t => (t > 0.5 ? null : lens(t)) });
+  assert.ok(mute.skipped >= 14 && mute.steadied >= 14 && mute.skipped + mute.steadied === 30);
+  // and so does an interval in which the acts say things move fast inside them: no camera explains that
+  const busy = await watch(t => seenBy(t, t >= 0.2123 ? [[330, 4, 9, 9]] : []), { moved, lens, inner: async (a, b) => (a < 0.5 ? 100 : 10) });
+  assert.ok(busy.skipped === 15 && busy.steadied === 15, `${busy.skipped} left, ${busy.steadied} held steady`);
+  assert.deepEqual(busy.pops, []);
+  // and so does one that zooms by more than a fifth in a frame
+  assert.equal((await watch(t => seenBy(0), { moved, lens: async t => [2 ** (t * 30), 0, 0, 2 ** (t * 30), 0, 0] })).skipped, 30);
 });
 
 test('PNG round trip', () => {

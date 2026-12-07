@@ -16,6 +16,8 @@
   //   tilted  an HTML node turned by 30° as the thread                                             → its own size and turn, not its box
   //   manygl  twenty WebGL acts in one film, more than a browser keeps contexts for                → every one must still draw
   //   turnover  a flip out of an act whose thread is an HTML node                                  → measured flat, whatever turn the plate was left with
+  //   rush    a camera crossing two screens in 0.6 s over a busy ground; a square switched on half-way  → must be found
+  //   rushclean  the same crossing with nothing switched in it                                     → must pass
   const CASE = new URLSearchParams(location.search).get('case') || 'dim', BOX = [1000, 600];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const thread = (s, u) => ({ x: 200 + 30 * clamp(u, 0, 2), y: 480, w: 16, h: 16 });
@@ -38,6 +40,20 @@
         if (u >= 1 + 0.51 / 30) ctx.fillRect(630, 200, 30, 60);
       }
       if (CASE === 'sweep') { ctx.fillStyle = '#ebebeb'; ctx.fillRect(40 + ((u * 9000) % 900), 200, 8, 80); }
+    },
+  });
+
+  const pan = u => clamp((u - 0.3) / 0.6, 0, 1);
+  TL.act('rush', {
+    box: [3000, 600], bg: '#141414',
+    thread: (s, u) => ({ x: 500 + 2000 * pan(u), y: 480, w: 16, h: 16 }),
+    focus: (s, u) => ({ x: 2000 * pan(u), y: 0, w: 1000, h: 600 }),
+    draw(ctx, s, u) {
+      for (let i = 0; i < 60; i++) { ctx.fillStyle = ['#2b3140', '#7d8799', '#39445c', '#5a6478'][i % 4]; ctx.fillRect(30 + i * 50, 40 + (i * 97) % 430, 34, 60 + (i * 53) % 90); }   // edges everywhere
+      ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i < 12; i++) { ctx.moveTo(i * 260, 20); ctx.lineTo(i * 260 + 200, 580); }
+      ctx.stroke();
+      if (CASE === 'rush' && u >= 0.6123) { ctx.fillStyle = '#ebebeb'; ctx.fillRect(1700, 4, 30, 30); }
     },
   });
 
@@ -91,6 +107,7 @@
   const acts = CASE === 'dive' ? [{ use: 'quiet', dur: 1.2 }, { use: 'deep', dur: 1.2, handoff: { dur: 0.3, scale: 0.002 } }]
     : CASE === 'dense' ? [{ use: 'page', dur: 2 }]
     : CASE === 'tilted' ? [{ use: 'tilted', dur: 1 }]
+    : CASE === 'rush' || CASE === 'rushclean' ? [{ use: 'rush', dur: 1.2 }]
     : CASE === 'turnover' ? [{ use: 'tilted', dur: 1 }, { use: 'quiet', dur: 1, handoff: { via: 'flip', dur: 1 } }]
     : CASE === 'manygl' ? Array.from({ length: 20 }, (_, i) => ({ use: 'flat', dur: 1.2, props: { tone: i / 19 }, handoff: i ? { dur: 0.3 } : undefined }))
     : [{ use: 'quiet', dur: 2 }];

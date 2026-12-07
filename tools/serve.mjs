@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // serve — open films in an ordinary browser over http.
 //
-//   node tools/serve.mjs [--port 4173]
+//   node tools/serve.mjs [--port 4173] [--root folder]
 //
 // A film whose acts are all plain scripts opens by double-click. A film that loads ES modules (an act written with
-// Three.js) does not: browsers refuse to load modules from file://. This serves the project folder to this machine
-// only, and lists the films. The other tools (stills, check, render) never need it.
+// Three.js) does not: browsers refuse to load modules from file://. This serves a folder (this project, unless
+// --root names another) to this machine only, and lists the films in it. The other tools (stills, check, render) never need it.
 
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
@@ -46,12 +46,20 @@ export function serve({ root, port = 4173 } = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const at = process.argv.indexOf('--port'), root = fileURLToPath(new URL('..', import.meta.url));
+  const at = process.argv.indexOf('--port'), from = process.argv.indexOf('--root');
+  const root = from > 0 ? resolve(process.argv[from + 1]) : fileURLToPath(new URL('..', import.meta.url));
   try {
     const { url } = await serve({ root, port: at > 0 ? Number(process.argv[at + 1]) : 4173 });
-    console.log(`Serving this folder to this machine only, at ${url} — Ctrl-C to stop.\n`);
-    for (const name of readdirSync(join(root, 'films')).sort())
-      if (existsSync(join(root, 'films', name, 'film.html'))) console.log(`  ${url}/films/${name}/film.html?play`);
+    console.log(`Serving ${from > 0 ? root : 'this folder'} to this machine only, at ${url} — Ctrl-C to stop.\n`);
+    // the films: films/<name>/film.html as in this project, or <name>/film.html and film.html in a folder of one's own
+    const films = [];
+    for (const base of ['films', '.']) {
+      if (!existsSync(join(root, base))) continue;
+      if (base === '.' && existsSync(join(root, 'film.html'))) films.push('film.html');
+      for (const name of readdirSync(join(root, base)).sort())
+        if (name !== 'node_modules' && !name.startsWith('.') && existsSync(join(root, base, name, 'film.html'))) films.push(base === '.' ? `${name}/film.html` : `${base}/${name}/film.html`);
+    }
+    for (const film of films) console.log(`  ${url}/${film}?play`);
     console.log('\n  ?play loops the film · &hud shows time and act · ?t=3.2 shows one instant · ?mode=slides is the control');
   } catch (err) {
     console.error(err.code === 'EADDRINUSE' ? 'That port is taken: try --port 4174' : err.message);

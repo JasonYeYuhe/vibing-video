@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibing Video · 一镜到底的动效短片</title>
+<meta name="description" content="特效是可以互换的幕，一条线从第一幕传到最后一幕，镜头跟着线走，画面之间不切换。这一页上的片子是在浏览器里现场画出来的。">
+<style>
+  :root { --ground: #0b0c10; --ink: #ece7dc; --dim: #8f8b82; --line: #23252d; --thread: #ff5b2e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ground); color: var(--ink); }
+  body { font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1180px; margin: 0 auto; padding: 44px 24px 72px; }
+  header { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+  h1 i { font-style: normal; color: var(--thread); }
+  header p { margin: 0; color: var(--dim); }
+  .say { max-width: 46em; margin: 14px 0 26px; font-size: 17px; }
+
+  .screen { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 30px 80px -30px #000; }
+  .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+
+  nav { position: relative; display: flex; gap: 4px; margin-top: 18px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { flex: none; appearance: none; background: none; border: 0; color: var(--dim); font: inherit; padding: 10px 14px 12px; cursor: pointer; }
+  nav button:hover { color: var(--ink); }
+  nav button[aria-selected="true"] { color: var(--ink); }
+  nav button:focus-visible, .mode button:focus-visible, a:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; border-radius: 4px; }
+  /* the thread: one line, handed from tab to tab */
+  nav .thread { position: absolute; left: 0; bottom: -1px; height: 2px; width: 40px; background: var(--thread); border-radius: 1px; transition: transform .45s cubic-bezier(.6, 0, .2, 1), width .45s cubic-bezier(.6, 0, .2, 1); }
+  @media (prefers-reduced-motion: reduce) { nav .thread { transition: none; } }
+
+  .about { display: grid; grid-template-columns: 1fr auto; gap: 14px 28px; align-items: start; margin-top: 18px; }
+  .about h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  .about p { margin: 0; color: var(--dim); max-width: 44em; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .acts .act { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); white-space: nowrap; }
+  .acts .act small { color: var(--dim); font-size: 12px; margin-left: 4px; }
+  .acts .via { color: var(--thread); white-space: nowrap; }
+  .acts .via::before { content: "— "; color: var(--line); }
+  .acts .via::after { content: " →"; color: var(--line); }
+  .mode { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .mode button { appearance: none; border: 0; background: none; color: var(--dim); font: inherit; font-size: 14px; padding: 7px 14px; cursor: pointer; }
+  .mode button[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+  .hint { grid-column: 1 / -1; color: var(--dim); font-size: 14px; }
+  .hint a, footer a { color: var(--ink); text-decoration-color: var(--thread); text-underline-offset: 3px; }
+  kbd { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); }
+
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  @media (max-width: 720px) { main { padding: 28px 16px 56px; } .about { grid-template-columns: 1fr; } h1 { font-size: 24px; } }
+</style>
+
+<main>
+  <header>
+    <h1>Vibing V<i>i</i>deo</h1>
+    <p>一镜到底的动效短片</p>
+  </header>
+  <p class="say">特效是可以互换的「幕」，一条「线」从第一幕传到最后一幕，镜头跟着线走，画面之间不切换。下面的片子不是视频：它们是网页，此刻正在你的浏览器里一帧一帧画出来。</p>
+
+  <div class="screen"><iframe id="screen" title="样片" allow="fullscreen"></iframe></div>
+
+  <nav id="films" role="tablist" aria-label="样片"><span class="thread" aria-hidden="true"></span></nav>
+
+  <section class="about" aria-live="polite">
+    <div>
+      <h2 id="title"></h2>
+      <p id="what"></p>
+      <ol class="acts" id="acts"></ol>
+    </div>
+    <div class="mode" role="group" aria-label="版本">
+      <button type="button" data-mode="" aria-pressed="true">正片</button>
+      <button type="button" data-mode="slides" aria-pressed="false">幻灯片对照</button>
+    </div>
+    <p class="hint">「幻灯片对照」是同一条片子去掉交接之后的样子：同样的幕，到点直接替换。检查器必须把每一处替换都找出来，才有资格说正片是一镜到底。
+      先点一下画面，然后 <kbd>空格</kbd> 暂停，<kbd>←</kbd> <kbd>→</kbd> 逐帧。<a id="alone" href="#">单独打开这条片子</a></p>
+  </section>
+
+  <footer>
+    <a href="README.md">说明（中文）</a>
+    <a href="README.en.md">README (English)</a>
+    <a href="SKILL.md">SKILL.md：给智能体的工作顺序</a>
+    <a href="CHANGELOG.md">更新记录</a>
+    <span>MIT 许可</span>
+  </footer>
+</main>
+
+<script>
+  // The films, as they are in films/<id>/film.html. `acts` alternates an act with the way into the next one.
+  const FILMS = [
+    { id: 'turns', name: '四种新走法', what: '0.5 版新增的四种交接各用一次：在原地拉开、翻到背面、沿着线飞过的路径展开、迎面掠过镜头。',
+      acts: ['输入框', '拉开 curtain', '设置面板|网页', '翻面 flip', '柱阵|WebGL', '留痕 trace', 'K 线图', '掠过 pass', '字标'] },
+    { id: 'styles', name: '横移、铺色、开窗', what: '三处交接用三种方式，各有各的理由：卡片就在旁边，所以横移；换话题最大的一处铺满线的颜色；最后一根蜡烛本来就是一扇门。',
+      acts: ['输入框', '横移 pan', '设置面板|网页', '铺色 flood', 'K 线图', '开窗 frame', '字标'] },
+    { id: 'demo', name: '四幕 2D', what: '最早的一条：四幕都画在 2D 画布上，三处都是从线展开一个圆，靠镜头扎进去和拉出来区分。',
+      acts: ['输入框', '展开 iris', '地球航线', '展开 iris', 'K 线图', '展开 iris', '字标'] },
+    { id: 'mixed', name: '网页、WebGL、画布', what: '三幕用三种东西做成，共用一个镜头：真实的 HTML 界面，四千多根有光照的柱子，画布上的字。',
+      acts: ['设置面板|网页', '展开 iris', '柱阵|WebGL', '展开 iris', '字标'] },
+    { id: 'three', name: 'Three.js 的一幕', what: '中间一幕是 Three.js 搭的桌面：哑光的几何体、投影子的灯、雾。线是滚过去的那个球。',
+      acts: ['输入框', '展开 iris', '桌面|Three.js', '展开 iris', '字标'], modules: true },
+  ];
+  const $ = id => document.getElementById(id), nav = $('films'), bar = nav.querySelector('.thread');
+  let film = FILMS.find(f => f.id === location.hash.slice(1)) || FILMS[0], mode = '';
+
+  for (const f of FILMS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = `tab-${f.id}`; b.role = 'tab'; b.textContent = f.name;
+    b.addEventListener('click', () => { film = f; show(); });
+    nav.insertBefore(b, bar);
+  }
+  for (const b of document.querySelectorAll('.mode button')) b.addEventListener('click', () => { mode = b.dataset.mode; show(); });
+  addEventListener('resize', place);
+  addEventListener('hashchange', () => { const f = FILMS.find(f => f.id === location.hash.slice(1)); if (f && f !== film) { film = f; show(); } });
+
+  function place() {
+    const tab = $(`tab-${film.id}`);
+    bar.style.width = `${tab.offsetWidth - 28}px`;
+    bar.style.transform = `translateX(${tab.offsetLeft + 14}px)`;
+  }
+  function show() {
+    const src = `films/${film.id}/film.html?play${mode ? `&mode=${mode}` : ''}`;
+    $('screen').src = src; $('alone').href = src;
+    $('title').textContent = film.name;
+    $('what').textContent = film.what + (film.modules && location.protocol === 'file:' ? ' 这一条用了 ES 模块，双击打开本页时播不了：先运行 node tools/serve.mjs，再从它给出的地址打开。' : '');
+    const list = $('acts');
+    list.textContent = '';
+    film.acts.forEach((text, i) => {
+      const li = document.createElement('li'), [label, made] = text.split('|');
+      li.className = i % 2 ? 'via' : 'act'; li.textContent = label;
+      if (made) { const s = document.createElement('small'); s.textContent = made; li.append(s); }
+      list.append(li);
+    });
+    for (const f of FILMS) $(`tab-${f.id}`).setAttribute('aria-selected', String(f === film));
+    for (const b of document.querySelectorAll('.mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    history.replaceState(null, '', `#${film.id}`);
+    place();
+  }
+  show();
+</script>
+</html>

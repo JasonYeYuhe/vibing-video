@@ -1,11 +1,14 @@
 {
   "name": "vibing-video",
-  "version": "0.4.1",
-  "description": "Vibing Video: motion films in one take. Effects made of canvas, HTML, WebGL or Three.js share one contract, one thread is handed from each to the next (through an iris, a frame, a pan or a flood), and a checker measures whether anything jumps, pops or flickers.",
+  "version": "0.5.0",
+  "description": "Vibing Video: motion films in one take. Effects made of canvas, HTML, WebGL or Three.js share one contract, one thread is handed from each to the next (through an iris, a frame, a pan, a curtain, a trace, a pass, a flip, or a flood of its colour), and a checker measures whether anything jumps, pops or flickers.",
+  "keywords": ["motion-graphics", "video", "animation", "one-take", "continuity", "canvas", "webgl", "threejs", "motion-blur", "headless-chrome", "agent-skill", "claude-skill"],
   "private": true,
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },
+  "bin": { "vibing-video": "bin/vibing-video.mjs" },
+  "files": ["bin/", "lib/", "acts/", "tools/", "films/", "vendor/", "index.html", "SKILL.md", "README.md", "README.en.md", "CHANGELOG.md"],
   "scripts": {
     "acts": "node tools/acts.mjs",
     "stills": "node tools/stills.mjs films/demo/film.html",
@@ -14,12 +17,14 @@
     "render": "node tools/render.mjs films/demo/film.html --out out/demo.mp4",
     "cues": "node tools/cues.mjs films/demo/film.html",
     "read": "node tools/read.mjs films/demo/film.html",
+    "check:styles": "node tools/check.mjs films/styles/film.html",
+    "render:styles": "node tools/render.mjs films/styles/film.html --out out/styles.mp4",
+    "check:turns": "node tools/check.mjs films/turns/film.html",
+    "render:turns": "node tools/render.mjs films/turns/film.html --out out/turns.mp4",
     "check:mixed": "node tools/check.mjs films/mixed/film.html",
     "render:mixed": "node tools/render.mjs films/mixed/film.html --out out/mixed.mp4",
     "check:three": "node tools/check.mjs films/three/film.html",
     "render:three": "node tools/render.mjs films/three/film.html --out out/three.mp4",
-    "check:styles": "node tools/check.mjs films/styles/film.html",
-    "render:styles": "node tools/render.mjs films/styles/film.html --out out/styles.mp4",
     "serve": "node tools/serve.mjs",
     "test": "node --test test/"
   }

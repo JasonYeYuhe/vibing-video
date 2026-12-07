@@ -220,8 +220,31 @@ test('not mistakes: a dive five hundred times deeper in nine frames, a page of s
   }
 });
 
-test('a film with more WebGL acts than a browser keeps contexts for is refused, and told why', { skip: noChrome }, async () => {
-  await assert.rejects(open(holes, { query: { case: 'manygl' } }), /more than 16 WebGL acts/);
+test('a film with more WebGL acts than a browser keeps contexts for still draws every one of them, and the same as before', { skip: noChrome }, async () => {
+  const { browser, page, film } = await open(holes, { query: { case: 'manygl' } });
+  try {
+    assert.equal(film.acts.length, 20);
+    const mid = i => (film.acts[i].t0 + film.acts[i].t1) / 2 + (i ? 0.2 : 0), shoot = async t => { await page.eval(`throughline.seek(${t})`); return decode(await page.shot()); };
+    const centre = img => { const p = (Math.round(img.height * 0.45) * img.width + Math.round(img.width / 2)) * 3; return [img.data[p], img.data[p + 1], img.data[p + 2]]; };
+    const first = await shoot(mid(0));
+    assert.deepEqual(centre(first).map(v => Math.round(v / 26)), [0, 10, 3], 'the first act draws its triangle');
+    for (let i = 1; i < 20; i++) { const c = centre(await shoot(mid(i))); assert.ok(Math.abs(c[0] - 255 * i / 19) < 6 && Math.abs(c[1] - 255 * (1 - i / 19)) < 6, `act ${i} draws its own tone (${c})`); }
+    const again = await shoot(mid(0));       // by now its context has been given up and made again
+    assert.ok(first.data.equals ? first.data.equals(again.data) : Buffer.from(first.data).equals(Buffer.from(again.data)), 'the first act comes back pixel for pixel');
+  } finally { await browser.close(); }
+});
+
+test('an HTML thread that is turned is measured as itself, not as the upright box around it', { skip: noChrome }, async () => {
+  const { browser, page, film } = await open(holes, { query: { case: 'tilted' } });
+  try {
+    const p = await page.eval('throughline.probe(0.5)'), k = Math.min(film.width / 1000, film.height / 600) * 0.9;       // the act's box is fitted to 90 % of the frame
+    assert.ok(Math.abs(p.thread[2] / p.thread[3] - 5) < 0.1, `200 × 40 keeps its shape (${p.thread[2].toFixed(1)} × ${p.thread[3].toFixed(1)})`);
+    assert.ok(Math.abs(p.thread[2] - 200 * k) < 3, 'and its size');
+    const img = decode(await page.shot()), at = (dx, dy) => { const q = (Math.round(p.thread[1] + dy) * img.width + Math.round(p.thread[0] + dx)) * 3; return img.data[q] > 200 && img.data[q + 2] < 90; };
+    const c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6), far = 90 * k;
+    assert.ok(at(0, 0) && at(far * c, far * s) && at(-far * c, -far * s), 'the thread lies along the node, 30° down to the right');
+    assert.ok(!at(far * c, -far * s) && !at(far, 0), 'and not along the other diagonal or flat');
+  } finally { await browser.close(); }
 });
 
 // ── what a film and its acts say about themselves

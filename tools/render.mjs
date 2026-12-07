@@ -6,7 +6,10 @@
 //
 //   --shutter 180     shutter angle in degrees; 0 turns motion blur off
 //   --gap 3           most px a moving thing may travel between two exposures of one frame
-//   --samples 24      most exposures per frame          --min 1   fewest exposures per frame
+//   --samples 64      most exposures per frame          --min 1   fewest exposures per frame
+//                     (it was 24 until 0.4.1: a thin line crossing more than 72 px while the shutter was open then showed as
+//                     separate strands. In the sample films 3 to 24 frames each were held back by it, and lifting it costs
+//                     2 to 6 % more exposures.)
 //   --fps / --scale   override frame rate / pixel scale  --from 2 --to 5   render part of the film (seconds)
 //   --workers N       browsers rendering in parallel (default: cores − 2, at most 8)
 //   --audio file      mux a finished sound mix          --crf 16  quality of the final encode
@@ -36,7 +39,7 @@ async function main() {
   if (!a._[0]) { console.error('usage: node tools/render.mjs <film.html> --out film.mp4 [--final] [--shutter 180] [--workers N]'); process.exit(2); }
   const started = Date.now(), out = resolve(a.out || 'out/film.mp4');
   const scale = Number(a.scale || (a.final ? 2 : 1)), shutter = Number(a.shutter ?? 180);
-  const gap = Number(a.gap || 3), most = Number(a.samples || 24), least = Number(a.min || 1);
+  const gap = Number(a.gap || 3), most = Number(a.samples || 64), least = Number(a.min || 1);
   mkdirSync(dirname(out), { recursive: true });
   const tmp = mkdtempSync(join(a.tmp || tmpdir(), 'throughline-render-'));
 

@@ -13,7 +13,8 @@
   //   dive    the camera dives five hundred times deeper in under a third of a second              → must pass
   //   dense   a page full of small text under a slow zoom                                          → must pass
   //   sweep   a thin bar crossing fast, its motion declared                                        → must pass
-  //   manygl  seventeen WebGL acts in one film                                                     → must be refused
+  //   tilted  an HTML node turned by 30° as the thread                                             → its own size and turn, not its box
+  //   manygl  twenty WebGL acts in one film, more than a browser keeps contexts for                → every one must still draw
   const CASE = new URLSearchParams(location.search).get('case') || 'dim', BOX = [1000, 600];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const thread = (s, u) => ({ x: 200 + 30 * clamp(u, 0, 2), y: 480, w: 16, h: 16 });
@@ -60,11 +61,36 @@
     motion: (s, u0, u1) => 12 * Math.abs(u1 - u0),
   });
 
-  TL.act('flat', { kind: 'gl', box: BOX, bg: '#101010', thread, draw(gl) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } });
+  TL.act('flat', {
+    kind: 'gl', box: BOX, bg: '#101010', thread, props: { tone: { default: 0.5 } },
+    setup(props, kit, { gl }) {       // a real program and buffer, so that an act set up again has something to rebuild
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }'));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float; uniform float tone; out vec4 c; void main() { c = vec4(tone, 1. - tone, .3, 1.); }'));
+      gl.linkProgram(prog);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.6, -.6, .6, -.6, 0, .7]), gl.STATIC_DRAW);
+      return { prog, buf, tone: props.tone };
+    },
+    draw(gl, s) {
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(s.prog); gl.uniform1f(gl.getUniformLocation(s.prog, 'tone'), s.tone);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s.buf); const at = gl.getAttribLocation(s.prog, 'p'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+  });
+
+  TL.act('tilted', {
+    kind: 'dom', box: BOX, bg: '#f3efe6',
+    css: `.tl-tilted i { position: absolute; left: 400px; top: 280px; width: 200px; height: 40px; transform: rotate(30deg); opacity: 0; }`,
+    setup(props, kit, { el }) { el.innerHTML = '<i></i>'; return { mark: el.querySelector('i') }; },
+    thread: s => s.mark,
+  });
 
   const acts = CASE === 'dive' ? [{ use: 'quiet', dur: 1.2 }, { use: 'deep', dur: 1.2, handoff: { dur: 0.3, scale: 0.002 } }]
     : CASE === 'dense' ? [{ use: 'page', dur: 2 }]
-    : CASE === 'manygl' ? Array.from({ length: 17 }, (_, i) => ({ use: 'flat', dur: 1.2, handoff: i ? { dur: 0.3 } : undefined }))
+    : CASE === 'tilted' ? [{ use: 'tilted', dur: 1 }]
+    : CASE === 'manygl' ? Array.from({ length: 20 }, (_, i) => ({ use: 'flat', dur: 1.2, props: { tone: i / 19 }, handoff: i ? { dur: 0.3 } : undefined }))
     : [{ use: 'quiet', dur: 2 }];
   TL.mount(TL.film({ width: 1280, height: 720, fps: 30, thread: { color: '#ff5b2e', glow: 0 }, acts }), document.getElementById('stage'));
 </script>

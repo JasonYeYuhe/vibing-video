@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: words that can be read, and words that cannot</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // One small film whose words behave in the way ?case= says. tools/read.mjs has to tell a line that is held from
+  // one that only blinks, hangs over the edge or sinks into its ground — and must not mistake a line being typed,
+  // a number counting or a word set down letter by letter for many short lines.
+  const CASE = new URLSearchParams(location.search).get('case') || 'ok', BOX = [1000, 600];
+  const HEAD = '700 72px system-ui, sans-serif', X = 120, BASE = 300;      // 72 px is 78 on screen: a headline in a 720-px frame
+  const thread = (s, u) => ({ x: 130 + 30 * Math.min(Math.max(u, 0), 3), y: 540, w: 14, h: 14 });
+
+  TL.act('words', {
+    box: BOX, bg: CASE === 'faint' ? '#808080' : '#14161c',
+    thread,
+    steps: CASE === 'ticker' ? () => [{ x: X - 10, y: BASE - 80, w: 260, h: 110 }] : undefined,
+    setup(props, kit) {
+      const width = kit.measurer(HEAD), word = 'Glyphs';
+      return { word, xs: [...word].map((_, i) => width(word.slice(0, i))) };
+    },
+    draw(ctx, s, u) {
+      ctx.font = HEAD; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = CASE === 'faint' ? '#777' : '#f2f2f2';
+      if (CASE === 'ok') {
+        ctx.fillText('Read me', X, BASE);                                          // there for the whole act
+        ctx.font = '500 10px ui-monospace, Menlo, monospace'; ctx.fillStyle = '#8a93a6';
+        ctx.fillText('fig. 1', X, BASE + 60);                                      // fine print: 11 px on screen
+      }
+      if (CASE === 'brief' && u >= 0.99 && u < 1.19) ctx.fillText('Blink', X, BASE);              // six frames: 0.2 s
+      if (CASE === 'cutoff') ctx.fillText('Cut off here', 760, BASE);                                // runs out of the right edge
+      if (CASE === 'faint') ctx.fillText('Hard to see', X, BASE);                                    // #777 on #808080
+      if (CASE === 'typing') {                                                                       // a letter every tenth of a second, then held
+        const n = Math.min(9, Math.floor((u - 0.185) / 0.1));
+        if (n > 0) ctx.fillText('Typed out'.slice(0, n), X, BASE);
+      }
+      if (CASE === 'ticker') ctx.fillText(String(Math.round(Math.max(u, 0) * 1000)).padStart(4, '0'), X, BASE);   // another number every frame
+      if (CASE === 'glyphs') {                                                                       // each letter its own call, rising into place
+        for (let i = 0; i < s.word.length; i++) {
+          const k = TL.clamp((u - 0.2 - i * 0.08) / 0.3);
+          if (k <= 0) continue;
+          ctx.globalAlpha = k;
+          ctx.fillText(s.word[i], X + s.xs[i], BASE + (1 - k) * 30);
+        }
+        ctx.globalAlpha = 1;
+      }
+    },
+  });
+
+  TL.act('page', {
+    kind: 'dom', box: BOX, bg: '#f3efe6',
+    css: `.tl-page p { position: absolute; left: 120px; top: 260px; margin: 0; font: 400 18px system-ui, sans-serif; color: #15171c; }`,   // 19 px on screen: body
+    setup(props, kit, { el }) { el.innerHTML = '<p>Words stay long enough to be read.</p>'; return {}; },
+    thread,
+  });
+
+  TL.mount(TL.film({
+    width: 1280, height: 720, fps: 30, thread: { color: '#ff5b2e', glow: 0 },
+    acts: CASE === 'ok' ? [{ use: 'words', dur: 2 }, { use: 'page', dur: 3, handoff: { dur: 0.6 } }] : [{ use: 'words', dur: 3 }],
+  }), document.getElementById('stage'));
+</script>

@@ -130,9 +130,10 @@ test('a frame opens around the thread, a pan shows two acts side by side only wh
   } finally { await browser.close(); }
 });
 
-test('none of the handoff styles jumps, cuts or pops — and as a slideshow every swap is caught, and every mark planted in it', { skip: noChrome }, async () => {
+/** A film of handoffs has no jump, cut or pop in it — and as a slideshow every swap is caught, and every mark planted in it. */
+async function carried(file) {
   const measure = await import('../tools/measure.mjs');
-  let { browser, page, film } = await open(styles);
+  let { browser, page, film } = await open(file);
   try {
     const model = await measure.model(page, film), seen = await measure.pictures(page, film, { moved: model.moved });
     assert.deepEqual(model.jumps, []);
@@ -141,7 +142,7 @@ test('none of the handoff styles jumps, cuts or pops — and as a slideshow ever
     assert.ok(model.probes.every(p => p[4]), 'the thread stays on screen');
     assert.deepEqual(film.planted, [], 'nothing is planted in the film itself');
   } finally { await browser.close(); }
-  ({ browser, page, film } = await open(styles, { query: { mode: 'slides' } }));
+  ({ browser, page, film } = await open(file, { query: { mode: 'slides' } }));
   try {
     const { jumps, moved } = await measure.model(page, film);
     for (const h of film.handoffs) assert.ok(jumps.some(j => Math.abs(j.t - (h.t0 + h.t1) / 2) < 0.02), `the swap into ${h.to} at ${((h.t0 + h.t1) / 2).toFixed(2)} s should be found`);
@@ -151,7 +152,89 @@ test('none of the handoff styles jumps, cuts or pops — and as a slideshow ever
     for (const h of film.handoffs) assert.ok(seen.cuts.some(c => Math.abs(c.t - (h.t0 + h.t1) / 2) < 0.02), `the swap into ${h.to} should be seen in the picture`);
     for (const m of film.planted) assert.ok(seen.pops.some(p => Math.abs(p.t - m.t) < 1 / film.fps && p.box[0] >= m.box[0] / 4 - 2 && p.box[2] <= m.box[2] / 4 + 2), `the mark planted in ${m.act} at ${m.t} s should be found as a pop`);
   } finally { await browser.close(); }
+}
+test('none of the handoff styles jumps, cuts or pops — and as a slideshow every swap is caught, and every mark planted in it', { skip: noChrome }, () => carried(styles));
+
+// ── the four ways that came with 0.5: a curtain, a trace, a pass, a flip
+
+const more = fileURLToPath(new URL('./fixtures/more.html', import.meta.url));
+const GROUND = [[0x10, 0x10, 0x10], [0x1b, 0x2a, 0x4a], [0x3a, 0x1f, 0x2d], [0x17, 0x36, 0x2a], [0x2a, 0x2a, 0x2a], [0x33, 0x30, 0x1a]], RED = [255, 0, 0];
+const at = (img, x, y) => { const i = (Math.round(y) * img.width + Math.round(x)) * 3; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };
+const is = (c, [r, g, b], tol = 12) => Math.abs(c[0] - r) < tol && Math.abs(c[1] - g) < tol && Math.abs(c[2] - b) < tol;
+
+test('a curtain is a bar before it is a gap, a trace opens along the line the thread drew, a pass fills the frame with the thread, a flip stands both acts edge on', { skip: noChrome }, async () => {
+  const { browser, page, film } = await open(more);
+  try {
+    assert.deepEqual(film.handoffs.map(h => h.via), ['curtain', 'trace', 'pass', 'flip', 'curtain']);
+    const probe = t => page.eval(`throughline.probe(${t})`), shot = async t => { await page.eval(`throughline.seek(${t})`); return decode(await page.shot()); };
+    const [curtain, trace, pass, flip, level] = film.handoffs, part = (h, k) => h.t0 + (h.t1 - h.t0) * k, mid = h => part(h, 0.5);
+    const W = film.width, H = film.height;
+
+    // curtain: the thread is upright, so the bar is. It reaches from the top of the frame to the bottom before anything
+    // of the new act shows; then it parts, and the new act is between its halves with the old one on both sides.
+    let p = await probe(part(curtain, 0.37)), img = await shot(part(curtain, 0.37));
+    assert.deepEqual(p.shown, [0], 'while the bar stretches the new act is not in the picture');
+    assert.ok(is(at(img, p.thread[0], 6), RED, 40) && is(at(img, p.thread[0], H - 6), RED, 40), 'the bar should reach both edges of the frame');
+    assert.ok(shareOf(img, GROUND[1], 12) < 0.001 && shareOf(img, RED) < 0.02, 'and be only a bar');
+    p = await probe(part(curtain, 0.7)); img = await shot(part(curtain, 0.7));
+    assert.deepEqual(p.shown, [0, 1]);
+    const gap = shareOf(img, GROUND[1], 12);
+    assert.ok(gap > 0.1 && gap < 0.7 && shareOf(img, GROUND[0], 12) > 0.2, `the gap should show the new act between two halves of the old (${gap.toFixed(2)})`);
+    assert.ok(is(at(img, p.thread[0] + 20, 8), GROUND[1]) && is(at(img, 4, 8), GROUND[0]) && is(at(img, W - 4, 8), GROUND[0]), 'new in the middle, old at both sides');
+    let sees = green(img);
+    assert.ok(sees.n > 400, 'the new act is drawn where the thread is');
+    // the aimed one parts up and down instead
+    p = await probe(part(level, 0.7)); img = await shot(part(level, 0.7));
+    assert.ok(is(at(img, W / 2, 4), GROUND[4]) && is(at(img, W / 2, H - 4), GROUND[4]) && is(at(img, 4, p.thread[1] + 16), GROUND[5]) && is(at(img, W - 4, p.thread[1] + 16), GROUND[5]), 'a curtain aimed down parts up and down');
+
+    // trace: before it opens there is a line from where the thread left to where it is, and only the old act.
+    // Later the new act shows around that line — also back where the flight began, far from the thread.
+    const world = (q, s) => { const c = Math.cos(q.cam[3]), n = Math.sin(q.cam[3]), x = (s[0] - W / 2) / q.cam[2], y = (s[1] - H / 2) / q.cam[2]; return [q.cam[0] + c * x - n * y, q.cam[1] + n * x + c * y]; };
+    const screen = (q, w) => { const c = Math.cos(q.cam[3]), n = Math.sin(q.cam[3]), x = w[0] - q.cam[0], y = w[1] - q.cam[1]; return [W / 2 + (c * x + n * y) * q.cam[2], H / 2 + (-n * x + c * y) * q.cam[2]]; };
+    const left = await probe(trace.t0), from = world(left, left.thread);
+    p = await probe(part(trace, 0.33)); img = await shot(part(trace, 0.33));
+    let start = screen(p, from);
+    const flown = Math.hypot(p.thread[0] - start[0], p.thread[1] - start[1]);
+    assert.deepEqual(p.shown, [1], 'a trace has not opened yet a third of the way in');
+    assert.ok(flown > 40, `the thread should have flown some way by then (${flown.toFixed(0)} px)`);
+    assert.ok(is(at(img, start[0], start[1]), RED, 40), 'the line starts where the thread left');
+    assert.ok(shareOf(img, RED) * W * H > p.thread[2] * p.thread[3] + 2 * flown, 'and runs all the way to the thread');
+    p = await probe(part(trace, 0.72)); img = await shot(part(trace, 0.72));
+    start = screen(p, from);
+    assert.deepEqual(p.shown, [1, 2]);
+    assert.ok(Math.hypot(p.thread[0] - start[0], p.thread[1] - start[1]) > 150, 'by now the thread is far from where it left');
+    assert.ok(start[0] > 30 && start[0] < W - 30 && start[1] > 30 && start[1] < H - 60, 'and that place is still in frame');
+    assert.ok(is(at(img, start[0], start[1] + 24), GROUND[2]), 'the new act shows around the start of the line, not only around the thread');
+    const through = shareOf(img, GROUND[2], 12);
+    assert.ok(through > 0.02 && through < 0.6 && shareOf(img, GROUND[1], 12) > 0.3, `most of the picture is still the old act (${through.toFixed(2)})`);
+
+    // pass: the thread is the whole picture while the acts change places, and the film says so of the thread itself
+    assert.deepEqual((await probe(mid(pass) - 1e-4)).shown, [2]);
+    p = await probe(mid(pass) + 1e-4);
+    assert.deepEqual(p.shown, [3]);
+    assert.ok(p.thread[2] > Math.hypot(W, H) && p.thread[3] > Math.hypot(W, H), 'the thread is as big as the frame, by its own account');
+    assert.ok(shareOf(await shot(mid(pass)), RED) > 0.999, 'and nothing else is in the picture');
+    assert.ok(await page.eval(`throughline.travel(${mid(pass) - 1e-4}, ${mid(pass) + 1e-4})`) < 1, 'nothing moves across the change');
+    img = await shot(part(pass, 0.2));
+    assert.ok(shareOf(img, RED) > 0.02 && shareOf(img, GROUND[2], 12) > 0.5, 'on the way there it is a thread growing over the old act');
+
+    // flip: the old act turns away about the thread and shows the stage behind it; half-way both acts are edge on
+    img = await shot(part(flip, 0.35));
+    assert.ok(shareOf(img, [0, 0, 0], 6) > 0.15 && shareOf(img, GROUND[3], 12) > 0.3, 'a turning act uncovers the stage');
+    assert.deepEqual((await probe(mid(flip) - 1e-4)).shown, [3]);
+    assert.deepEqual((await probe(mid(flip) + 1e-4)).shown, [4]);
+    img = await shot(mid(flip));
+    assert.ok(shareOf(img, [0, 0, 0], 6) > 0.98, 'edge on, there is only the hinge and the thread');
+    p = await probe(mid(flip));
+    assert.ok(is(at(img, p.thread[0], 8), RED, 60) && is(at(img, p.thread[0], H - 8), RED, 60), 'the hinge runs through the thread from edge to edge');
+    assert.ok(await page.eval(`throughline.travel(${mid(flip) - 1e-4}, ${mid(flip) + 1e-4})`) < 2, 'and nothing moves far across the change');
+    img = await shot(part(flip, 0.8));
+    assert.ok(shareOf(img, GROUND[4], 12) > 0.4 && shareOf(img, GROUND[3], 12) < 0.001, 'then the other side is the new act');
+    assert.deepEqual(page.errors, []);
+  } finally { await browser.close(); }
 });
+
+test('none of the four later handoff styles jumps, cuts or pops either — and as a slideshow they are caught the same', { skip: noChrome }, () => carried(more));
 
 test('a pan that is too short is refused with the distance it needs, and a prop that does not exist is refused by name', { skip: noChrome }, async () => {
   const { browser, page } = await open(styles, { query: { short: true } });

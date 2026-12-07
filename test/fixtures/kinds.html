@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: one act of each kind</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // Three acts, one of each kind. Each paints a green square centred exactly where it says its thread is.
+  // The test finds the square in a screenshot and compares it with where the film says the thread is on screen,
+  // inside the acts and half-way through handoffs that zoom and roll. If a kind were placed wrongly, they would part.
+  const BOX = [1000, 600], HALF = 40;
+  const path = u => { const k = Math.min(Math.max(u, 0), 2) / 2; return { x: 300 + 400 * k, y: 220 + 160 * Math.sin(k * 3), w: 12, h: 12 }; };
+
+  TL.act('m2d', {
+    box: BOX, bg: '#101010',
+    thread: (s, u) => path(u),
+    draw(ctx, s, u) { const p = path(u); ctx.fillStyle = '#00ff00'; ctx.fillRect(p.x - HALF, p.y - HALF, HALF * 2, HALF * 2); },
+  });
+
+  TL.act('mdom', {
+    kind: 'dom', box: BOX, bg: '#101010',
+    setup(props, kit, { el }) {
+      el.innerHTML = `<i style="position:absolute;left:${-HALF}px;top:${-HALF}px;width:${HALF * 2}px;height:${HALF * 2}px;background:#00ff00"></i>
+        <b style="position:absolute;left:-6px;top:-6px;width:12px;height:12px"></b>`;
+      return { square: el.querySelector('i'), mark: el.querySelector('b') };
+    },
+    thread: s => s.mark,                 // measured by the film
+    draw(el, s, u) { const p = path(u); s.square.style.transform = s.mark.style.transform = `translate(${p.x}px, ${p.y}px)`; },
+  });
+
+  // 3-D: a square lying in the plane z = 0, seen straight on by a perspective camera, so it stays a square
+  const eye = [0, 0, 6], proj = TL.M4.persp(TL.rad(40), BOX[0] / BOX[1], 0.1, 50), clip = TL.M4.mul(proj, TL.M4.look(eye, [0, 0, 0]));
+  const unit = 2 * 6 * Math.tan(TL.rad(40) / 2) / BOX[1];        // scene units per box px, in the plane z = 0
+  const spot = u => { const p = path(u); return [(p.x - BOX[0] / 2) * unit, (BOX[1] / 2 - p.y) * unit, 0]; };
+  TL.act('mgl', {
+    kind: 'gl', box: BOX, bg: '#101010',
+    setup(props, kit, { gl }) {
+      const prog = TL.program(gl, `#version 300 es
+        layout(location = 0) in vec2 a; uniform mat4 m; uniform vec3 c; uniform float h;
+        void main() { gl_Position = m * vec4(c.xy + a * h, 0.0, 1.0); }`, `#version 300 es
+        precision highp float; out vec4 o; void main() { o = vec4(0.0, 1.0, 0.0, 1.0); }`);
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      return { prog, vao, m: gl.getUniformLocation(prog, 'm'), c: gl.getUniformLocation(prog, 'c'), h: gl.getUniformLocation(prog, 'h') };
+    },
+    thread(s, u) { const p = TL.M4.toBox(clip, spot(u), BOX); return { x: p.x, y: p.y, w: 12, h: 12 }; },
+    draw(gl, s, u, env) {
+      gl.clearColor(16 / 255, 16 / 255, 16 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(s.prog); gl.bindVertexArray(s.vao);
+      gl.uniformMatrix4fv(s.m, false, TL.M4.mul(env.lens, clip));
+      gl.uniform3fv(s.c, spot(u)); gl.uniform1f(s.h, HALF * unit);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    },
+  });
+
+  TL.mount(TL.film({
+    width: 1280, height: 720, fps: 30, thread: { color: '#ff0000', glow: 0 },
+    acts: [
+      { use: 'm2d', dur: 2 },
+      { use: 'mdom', dur: 2, handoff: { dur: 1, scale: 0.6, turn: 25 } },
+      { use: 'mgl', dur: 2, handoff: { dur: 1, scale: 1.8, turn: -40 } },
+      { use: 'm2d', dur: 2, handoff: { dur: 1, scale: 0.7, turn: 15 } },
+    ],
+  }), document.getElementById('stage'));
+</script>

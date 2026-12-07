@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>Vibing Video · demo</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script src="../../acts/prompt.js"></script>
+<script src="../../acts/globe.js"></script>
+<script src="../../acts/candles.js"></script>
+<script src="../../acts/wordmark.js"></script>
+<script>
+  // One thread through four acts: the caret that typed the line becomes the head of a flight,
+  // lands as the first candle of a chart, and ends as the dot on the i.
+  TL.mount(TL.film({
+    width: 1920, height: 1080, fps: 30,
+    thread: { color: '#ff5b2e' },
+    acts: [
+      { use: 'prompt', dur: 2.9, props: { text: '把这些画面，串成一条线', hint: '描述你想要的片子…' } },
+      { use: 'globe', dur: 4.4, handoff: { dur: 1.1, scale: 1.25, turn: -7 } },                    // pull back: the world opens around the caret
+      { use: 'candles', dur: 4.2, handoff: { dur: 1.0, scale: 0.42, turn: 7 } },                   // dive into the city the flight landed on
+      { use: 'wordmark', dur: 3.6, props: { tag: '一条线，串起所有画面' }, handoff: { dur: 1.1, scale: 2.2 } },   // pull back to the lockup
+    ],
+  }), document.getElementById('stage'));
+</script>
+</html>

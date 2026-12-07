@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: small things that pop, flicker, move and fade</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // One quiet scene, and one small thing in it that behaves in the way ?case= says. The checker has to tell
+  // a thing that is switched (pop), switched and switched back (flicker), or switched where the act said it would
+  // be (steps) from things that only move or fade — including HTML text, which a browser moves in whole pixels.
+  const CASE = new URLSearchParams(location.search).get('case') || 'still', BOX = [1000, 600];
+  const thread = (s, u) => ({ x: 200 + 30 * Math.min(Math.max(u, 0), 2), y: 480, w: 16, h: 16 });
+  const square = (ctx, x, y, a = 1) => { ctx.fillStyle = `rgba(235,235,235,${a})`; ctx.fillRect(x, y, 60, 60); };
+
+  TL.act('quiet', {
+    box: BOX, bg: '#14161c',
+    thread,
+    motion: (s, u0, u1) => (CASE === 'fast' ? 900 * Math.abs(u1 - u0) : 30 * Math.abs(u1 - u0)),
+    steps: CASE === 'steps' ? () => [{ x: 580, y: 180, w: 100, h: 100 }] : undefined,
+    draw(ctx, s, u) {
+      ctx.fillStyle = '#2b3140'; ctx.fillRect(120, 90, 300, 190);                      // furniture that never changes
+      ctx.strokeStyle = '#7d8799'; ctx.lineWidth = 3; ctx.strokeRect(120, 330, 760, 6);
+      if (CASE === 'pop' || CASE === 'steps') { if (u >= 1.0123) square(ctx, 600, 200); }
+      if (CASE === 'flicker') { if (!(u >= 1.01 && u < 1.04)) { ctx.strokeStyle = '#ebebeb'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(640, 220, 46, 0, 7); ctx.stroke(); } }
+      if (CASE === 'fade') square(ctx, 600, 200, Math.min(Math.max((u - 1) / 0.1, 0), 1));
+      if (CASE === 'fast') square(ctx, 100 + ((u * 900) % 800), 200);            // a small thing crossing fast: half its own size every millisecond
+      if (CASE === 'slow') square(ctx, 300 + 40 * u, 200);
+    },
+  });
+
+  TL.act('page', {
+    kind: 'dom', box: BOX, bg: '#f3efe6',
+    css: `.tl-page h1 { position: absolute; left: 120px; top: 150px; margin: 0; font: 700 96px system-ui, sans-serif; color: #15171c; animation: tl-page-rise 1.6s linear both; }
+          .tl-page b { position: absolute; left: 200px; top: 472px; width: 16px; height: 16px; }
+          @keyframes tl-page-rise { from { transform: translateY(46px); } }`,
+    setup(props, kit, { el }) { el.innerHTML = '<h1>Rise 上升</h1><b></b>'; return { mark: el.querySelector('b') }; },
+    thread: s => s.mark,
+    motion: (s, u0, u1) => 46 / 1.6 * Math.abs(u1 - u0),
+  });
+
+  TL.mount(TL.film({
+    width: 1280, height: 720, fps: 30, thread: { color: '#ff5b2e', glow: 0 },
+    acts: [{ use: CASE === 'text' ? 'page' : 'quiet', dur: 2 }],
+  }), document.getElementById('stage'));
+</script>

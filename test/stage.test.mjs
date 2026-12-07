@@ -1,0 +1,285 @@
+// The stage, in a real browser: an act of every kind has to land exactly where the film says its thread is.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { request } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { findChrome } from '../tools/cdp.mjs';
+import { open } from '../tools/shared.mjs';
+import { decode } from '../tools/png.mjs';
+import { serve } from '../tools/serve.mjs';
+
+let chrome = true;
+try { findChrome(); } catch { chrome = false; }
+const fixture = fileURLToPath(new URL('./fixtures/kinds.html', import.meta.url));
+const root = fileURLToPath(new URL('..', import.meta.url));
+const three = existsSync(fileURLToPath(new URL('../vendor/three/three.module.js', import.meta.url)));
+const noThree = !chrome ? 'no Chrome on this machine' : !three && 'vendor/three is not here';
+
+/** Centre of the green in a picture, and how much of it there is. */
+function green(img) {
+  let n = 0, sx = 0, sy = 0;
+  for (let y = 0, i = 0; y < img.height; y++) for (let x = 0; x < img.width; x++, i += 3)
+    if (img.data[i + 1] > 200 && img.data[i] < 90 && img.data[i + 2] < 90) { n++; sx += x + 0.5; sy += y + 0.5; }
+  return { n, x: sx / n, y: sy / n };
+}
+
+test('2-D, HTML and WebGL acts are all placed where the thread is — in the act, and through zooming, rolling handoffs', { skip: !chrome && 'no Chrome on this machine' }, async () => {
+  const { browser, page, film } = await open(fixture);
+  try {
+    assert.deepEqual(film.acts.map(a => a.kind), ['2d', 'dom', 'gl', '2d']);
+    // inside every act, and at a quarter, half and three quarters of every handoff
+    const times = [...film.acts.flatMap(a => [a.t0 + 0.3, (a.t0 + a.t1) / 2, a.t1 - 0.3]), ...film.handoffs.flatMap(h => [0.25, 0.5, 0.75].map(k => h.t0 + (h.t1 - h.t0) * k))];
+    for (const t of times) {
+      await page.eval(`throughline.seek(${t})`);
+      const says = await page.eval(`throughline.probe(${t}).thread`), sees = green(decode(await page.shot()));
+      assert.ok(sees.n > 400, `at ${t.toFixed(2)} s there should be a green square on screen (found ${sees.n} px)`);
+      const off = Math.hypot(sees.x - says[0], sees.y - says[1]);
+      assert.ok(off < 1, `at ${t.toFixed(2)} s the picture is ${off.toFixed(2)} px away from the thread (${sees.x.toFixed(1)}, ${sees.y.toFixed(1)} against ${says[0].toFixed(1)}, ${says[1].toFixed(1)})`);
+    }
+    assert.deepEqual(page.errors, []);
+  } finally { await browser.close(); }
+});
+
+test('asking where an HTML thread is leaves the page at the instant it was showing', { skip: !chrome && 'no Chrome on this machine' }, async () => {
+  const { browser, page } = await open(fixture);
+  try {
+    const hash = async () => { const d = decode(await page.shot()).data; let h = 0; for (let i = 0; i < d.length; i += 7) h = (h * 31 + d[i]) | 0; return h; };
+    await page.eval('throughline.seek(4)');                               // inside the HTML act
+    const before = await hash();
+    await page.eval('for (let i = 0; i < 50; i++) throughline.travel(3 + i * 0.02, 3.5 + i * 0.02); 0');
+    assert.equal(await hash(), before);
+  } finally { await browser.close(); }
+});
+
+/** Where the picture has its green square, against where the film says the thread is, at instants inside acts and handoffs. */
+async function aligned(page, film) {
+  const times = [...film.acts.flatMap(a => [a.t0 + 0.3, (a.t0 + a.t1) / 2, a.t1 - 0.3]), ...film.handoffs.flatMap(h => [0.25, 0.5, 0.75].map(k => h.t0 + (h.t1 - h.t0) * k))];
+  for (const t of times) {
+    await page.eval(`throughline.seek(${t})`);
+    const says = await page.eval(`throughline.probe(${t}).thread`), sees = green(decode(await page.shot()));
+    assert.ok(sees.n > 400, `at ${t.toFixed(2)} s there should be a green square on screen (found ${sees.n} px)`);
+    const off = Math.hypot(sees.x - says[0], sees.y - says[1]);
+    assert.ok(off < 1, `at ${t.toFixed(2)} s the picture is ${off.toFixed(2)} px away from the thread (${sees.x.toFixed(1)}, ${sees.y.toFixed(1)} against ${says[0].toFixed(1)}, ${says[1].toFixed(1)})`);
+  }
+}
+
+test('an act drawn by Three.js is placed where the thread is — under its own moving camera, and through zooming, rolling handoffs', { skip: noThree }, async () => {
+  const { browser, page, film } = await open(fileURLToPath(new URL('./fixtures/three.html', import.meta.url)));
+  try {
+    assert.deepEqual(film.acts.map(a => a.kind), ['2d', 'gl', '2d']);
+    await aligned(page, film);
+    assert.deepEqual(page.errors, []);
+  } finally { await browser.close(); }
+});
+
+test('a film that loads modules opens over http from tools/serve.mjs, which serves nothing outside the project', { skip: noThree }, async () => {
+  const { server, url } = await serve({ root, port: 0 });
+  const { launch } = await import('../tools/cdp.mjs');
+  const browser = await launch({ width: 1280, height: 720 });
+  try {
+    const page = await browser.page(`${url}/test/fixtures/three.html`, { width: 1280, height: 720 });
+    assert.equal(await page.eval('(async () => { await throughline.ready; return throughline.acts.length; })()'), 3);
+    assert.deepEqual(page.errors, []);
+    const get = path => new Promise((done, fail) => request(`${url}${path}`, res => { res.resume(); done({ code: res.statusCode, type: res.headers['content-type'] }); }).on('error', fail).end());
+    assert.match((await get('/lib/throughline-three.js')).type, /^text\/javascript/);          // a browser refuses a module of any other type
+    assert.equal((await get('/%2e%2e/%2e%2e/etc/hosts')).code, 404);          // the dots are resolved first: this asks for <project>/etc/hosts
+    assert.equal((await get('/..%2f..%2fetc%2fhosts')).code, 403);            // and this one really points outside
+    assert.equal((await get('/nothing-here.js')).code, 404);
+  } finally { await browser.close(); server.close(); }
+});
+
+// ── every way into an act: 'frame', 'pan' (twice, one of them turning and pulling out) and an iris with a flood
+
+const styles = fileURLToPath(new URL('./fixtures/styles.html', import.meta.url));
+const noChrome = !chrome && 'no Chrome on this machine';
+/** Share of a picture that is the given colour, within a tolerance. */
+const shareOf = (img, [r, g, b], tol = 40) => { let n = 0; for (let i = 0; i < img.data.length; i += 3) if (Math.abs(img.data[i] - r) < tol && Math.abs(img.data[i + 1] - g) < tol && Math.abs(img.data[i + 2] - b) < tol) n++; return n / (img.data.length / 3); };
+
+test('a frame opens around the thread, a pan shows two acts side by side only while the seam is in frame, a flood fills the frame with the thread', { skip: noChrome }, async () => {
+  const { browser, page, film } = await open(styles);
+  try {
+    assert.deepEqual(film.handoffs.map(h => h.via), ['frame', 'pan', 'pan', 'iris']);
+    const shown = t => page.eval(`throughline.probe(${t}).shown`), shot = async t => { await page.eval(`throughline.seek(${t})`); return decode(await page.shot()); };
+    const [frame, right, far, flood] = film.handoffs, mid = h => (h.t0 + h.t1) / 2;
+
+    // frame: the picture of the new act is where the thread is all the way through, as with an iris
+    for (const k of [0.25, 0.5, 0.75]) {
+      const t = frame.t0 + (frame.t1 - frame.t0) * k, says = await page.eval(`throughline.probe(${t}).thread`), sees = green(await shot(t));
+      assert.ok(sees.n > 400 && Math.hypot(sees.x - says[0], sees.y - says[1]) < 1, `frame handoff at ${t.toFixed(2)} s: the picture is off the thread`);
+    }
+    assert.deepEqual(await shown(mid(frame)), [0, 1]);
+
+    // pans: one act before, two while the seam crosses, one after — and the seam is out of frame at both ends
+    for (const [h, from] of [[right, 1], [far, 2]]) {
+      assert.deepEqual(await shown(h.t0 - 0.01), [from]);
+      assert.deepEqual(await shown(h.t0 + 1e-6), [from], 'the seam must still be out of frame as the pan starts');
+      assert.deepEqual(await shown(mid(h)), [from, from + 1]);
+      assert.deepEqual(await shown(h.t1 - 1e-6), [from + 1], 'and out of frame again as it ends');
+      assert.deepEqual(await shown(h.t1 + 0.3), [from + 1]);
+    }
+    // half-way through the first pan both grounds are in the picture, each on its own side of a straight seam
+    const half = await shot(mid(right)), a = shareOf(half, [0x1b, 0x2a, 0x4a], 12), b = shareOf(half, [0x3a, 0x1f, 0x2d], 12);
+    assert.ok(a > 0.15 && b > 0.15 && a + b > 0.9, `both grounds should show (${a.toFixed(2)} and ${b.toFixed(2)})`);
+
+    // flood: for a moment the whole frame is the thread's colour, and the new act opens through it afterwards
+    assert.ok(shareOf(await shot(mid(flood)), [255, 0, 0]) > 0.97, 'the flood should cover the frame at its height');
+    const late = await shot(flood.t0 + (flood.t1 - flood.t0) * 0.75);
+    assert.ok(shareOf(late, [255, 0, 0]) > 0.2 && shareOf(late, [0x2a, 0x2a, 0x2a], 12) > 0.1, 'then the next act shows through the middle of it');
+    assert.deepEqual(page.errors, []);
+  } finally { await browser.close(); }
+});
+
+test('none of the handoff styles jumps, cuts or pops — and as a slideshow every swap is caught, and every mark planted in it', { skip: noChrome }, async () => {
+  const measure = await import('../tools/measure.mjs');
+  let { browser, page, film } = await open(styles);
+  try {
+    const model = await measure.model(page, film), seen = await measure.pictures(page, film, { moved: model.moved });
+    assert.deepEqual(model.jumps, []);
+    assert.deepEqual(seen.cuts, []);
+    assert.deepEqual(seen.pops, []);
+    assert.ok(model.probes.every(p => p[4]), 'the thread stays on screen');
+    assert.deepEqual(film.planted, [], 'nothing is planted in the film itself');
+  } finally { await browser.close(); }
+  ({ browser, page, film } = await open(styles, { query: { mode: 'slides' } }));
+  try {
+    const { jumps, moved } = await measure.model(page, film);
+    for (const h of film.handoffs) assert.ok(jumps.some(j => Math.abs(j.t - (h.t0 + h.t1) / 2) < 0.02), `the swap into ${h.to} at ${((h.t0 + h.t1) / 2).toFixed(2)} s should be found`);
+    // the control also switches one small mark on in every act; the film's own account says nothing of them, the pictures must
+    assert.deepEqual(film.planted.map(m => m.act), film.acts.map(x => x.name));
+    const seen = await measure.pictures(page, film, { moved });
+    for (const h of film.handoffs) assert.ok(seen.cuts.some(c => Math.abs(c.t - (h.t0 + h.t1) / 2) < 0.02), `the swap into ${h.to} should be seen in the picture`);
+    for (const m of film.planted) assert.ok(seen.pops.some(p => Math.abs(p.t - m.t) < 1 / film.fps && p.box[0] >= m.box[0] / 4 - 2 && p.box[2] <= m.box[2] / 4 + 2), `the mark planted in ${m.act} at ${m.t} s should be found as a pop`);
+  } finally { await browser.close(); }
+});
+
+test('a pan that is too short is refused with the distance it needs, and a prop that does not exist is refused by name', { skip: noChrome }, async () => {
+  const { browser, page } = await open(styles, { query: { short: true } });
+  try {
+    assert.match(await page.eval('window.refused'), /pan into "mark" is too short.*fly at least \d+/s);
+    assert.match(await page.eval('window.typo'), /act "mark" has no prop "tnit" \(it takes: tint\)/);
+  } finally { await browser.close(); }
+});
+
+// ── small things: the checker has to tell what is switched from what moves, in real pictures
+
+const local = fileURLToPath(new URL('./fixtures/local.html', import.meta.url));
+async function watchCase(name) {
+  const measure = await import('../tools/measure.mjs');
+  const { browser, page, film } = await open(local, { query: { case: name } });
+  try { const model = await measure.model(page, film); return await measure.pictures(page, film, { moved: model.moved }); }
+  finally { await browser.close(); }
+}
+
+test('in a real film: a thing switched on is a pop, a thing gone for a frame is a flicker, a declared step is only counted', { skip: noChrome }, async () => {
+  const pop = await watchCase('pop');
+  assert.equal(pop.pops.length, 1);
+  assert.ok(Math.abs(pop.pops[0].t - 1.0123) < 0.001 && !pop.pops[0].flicker);
+  const flicker = await watchCase('flicker');
+  assert.equal(flicker.pops.length, 1);
+  assert.ok(flicker.pops[0].flicker && Math.abs(flicker.pops[0].t - 1.01) < 0.001);
+  const steps = await watchCase('steps');
+  assert.deepEqual(steps.pops, []);
+  assert.equal(steps.steps, 1);
+});
+
+test('in a real film: things that drift, cross fast or fade are not pops, and neither is HTML text that a browser moves in whole pixels', { skip: noChrome }, async () => {
+  for (const name of ['still', 'slow', 'fast', 'fade', 'text']) assert.deepEqual((await watchCase(name)).pops, [], `case "${name}"`);
+});
+
+// ── cases from a review of the checker: three it used to miss, three it must not start calling mistakes
+
+const holes = fileURLToPath(new URL('./fixtures/holes.html', import.meta.url));
+async function watchHole(name) {
+  const measure = await import('../tools/measure.mjs');
+  const { browser, page, film } = await open(holes, { query: { case: name } });
+  try { const model = await measure.model(page, film); return Object.assign(await measure.pictures(page, film, { moved: model.moved }), { jumps: model.jumps, fastest: Math.max(...model.moved) }); }
+  finally { await browser.close(); }
+}
+
+test('found: the whole picture stepping a little brighter at once, a small thing switched on behind five big moving ones, a square switched on in two halves', { skip: noChrome }, async () => {
+  const dim = await watchHole('dim');
+  assert.equal(dim.cuts.length, 1);
+  assert.ok(dim.cuts[0].faint && Math.abs(dim.cuts[0].t - 1.0123) < 0.001 && dim.cuts[0].share > 0.9);
+  const crowd = await watchHole('crowd');
+  assert.equal(crowd.pops.length, 1);
+  assert.ok(Math.abs(crowd.pops[0].t - 1.0123) < 0.001 && crowd.pops[0].box[0] > 200, 'the square, not a bar');
+  const split = await watchHole('split');
+  assert.equal(split.pops.length, 2);
+  assert.ok(Math.abs(split.pops[0].t - (1 + 0.49 / 30)) < 0.001 && Math.abs(split.pops[1].t - (1 + 0.51 / 30)) < 0.001);
+  assert.ok(split.pops[0].box[2] <= split.pops[1].box[0] + 3, 'the left half first, then the right');
+});
+
+test('not mistakes: a dive five hundred times deeper in nine frames, a page of small text under a slow zoom, a thin bar crossing fast', { skip: noChrome }, async () => {
+  const dive = await watchHole('dive');
+  assert.ok(dive.fastest > 3000, `the dive is as steep as meant (${Math.round(dive.fastest)} px in a frame)`);
+  for (const [name, seen] of [['dive', dive], ['dense', await watchHole('dense')], ['sweep', await watchHole('sweep')]]) {
+    assert.deepEqual(seen.jumps, [], `jumps in "${name}"`);
+    assert.deepEqual(seen.cuts, [], `cuts in "${name}"`);
+    assert.deepEqual(seen.pops, [], `pops in "${name}"`);
+  }
+});
+
+test('a film with more WebGL acts than a browser keeps contexts for is refused, and told why', { skip: noChrome }, async () => {
+  await assert.rejects(open(holes, { query: { case: 'manygl' } }), /more than 16 WebGL acts/);
+});
+
+// ── what a film and its acts say about themselves
+
+test('a film lists its cues in order, an act gets the defaults of the props it was not handed, and the catalogue says what it takes', { skip: noChrome }, async () => {
+  const { browser, page, film } = await open(styles);
+  try {
+    const cues = await page.eval('throughline.cues()');
+    assert.deepEqual(cues.map(c => c.kind), ['leave', 'land', 'leave', 'land', 'leave', 'land', 'leave', 'land']);
+    assert.deepEqual(cues.map(c => c.t), film.handoffs.flatMap(h => [h.t0, h.t1]).map(t => +t.toFixed(4)));
+    assert.ok(cues.every(c => c.x >= -1 && c.x <= 1 && c.strength === 1 && c.act === 'mark'));
+    assert.deepEqual(film.handoffs.map(h => h.flood), [0, 0, 0, 1]);
+    // the first act was handed no props: it stands on the ground its definition gives as the default
+    await page.eval('throughline.seek(0.3)');
+    assert.ok(shareOf(decode(await page.shot()), [0x10, 0x10, 0x10], 10) > 0.9);
+    assert.deepEqual((await page.eval('TL.acts()')).map(d => [d.name, d.kind, d.props.tint.default, d.steps, d.cues]), [['mark', '2d', '#101010', false, false]]);
+  } finally { await browser.close(); }
+});
+
+test('the tools that read them: cues gives every cue the frame it falls in, acts gives every act a page of its own', { skip: noChrome }, async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const run = (...argv) => JSON.parse(execFileSync(process.execPath, argv, { cwd: root, encoding: 'utf8' }));
+
+  const sound = run('tools/cues.mjs', 'test/fixtures/styles.html', '--json');
+  assert.equal(sound.cues.length, 8);
+  assert.ok(sound.cues.every(c => c.frame === Math.round(c.t * sound.fps)));
+
+  const dir = mkdtempSync(join(tmpdir(), 'vibing-video-test-'));
+  try {
+    const [word] = run('tools/acts.mjs', 'acts/wordmark.js', '--json', '--out', join(dir, 'acts.png'));
+    assert.equal(word.name, 'wordmark');
+    assert.deepEqual(word.cues.map(c => c.kind), ['gather', 'hop', 'settle']);
+    assert.deepEqual(Object.keys(word.props), ['word', 'size', 'tag']);
+    // the page it wrote is a film like any other
+    const { browser, film } = await open(join(dir, 'acts', 'wordmark.html'));
+    await browser.close();
+    assert.deepEqual([film.acts.length, film.duration], [1, word.dur]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ── a hole that Chrome once cut
+
+test('a WebGL act under an opening iris is whole: no square of bare ground where the browser thought it was hidden', { skip: noChrome }, async () => {
+  // With the iris clipped by circle(), Chrome took the square inside the circle for an occluder and cut it out of the
+  // WebGL canvas underneath, mirrored top to bottom — at these three instants of this film, and not a millisecond
+  // either side. `check` found it as a flicker. (If the film is re-timed these instants mean nothing in particular,
+  // and the test only says that the plain is where it should be.)
+  const { browser, page } = await open(fileURLToPath(new URL('../films/mixed/film.html', import.meta.url)));
+  try {
+    for (const t of [293 / 30, 292 / 30 + 5 / 240, 292 / 30 + 3 / 120]) {
+      await page.eval(`throughline.seek(${t})`);
+      const img = decode(await page.shot());
+      let bare = 0, n = 0;
+      for (let y = 664; y < 795; y++) for (let x = 1131; x < 1262; x++, n++) { const o = (y * img.width + x) * 3; if (Math.abs(img.data[o] - 10) < 4 && Math.abs(img.data[o + 1] - 14) < 4 && Math.abs(img.data[o + 2] - 25) < 4) bare++; }
+      assert.ok(bare < 0.05 * n, `at ${t.toFixed(4)} s ${Math.round(100 * bare / n)} % of the patch is bare ground`);
+    }
+  } finally { await browser.close(); }
+});

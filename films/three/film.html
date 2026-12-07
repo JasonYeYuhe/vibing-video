@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>Vibing Video · three</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script src="../../acts/prompt.js"></script>
+<script src="../../acts/wordmark.js"></script>
+<script>
+  // opened by double-click, a browser refuses to load the modules below and would show nothing at all
+  addEventListener('load', () => { if (!window.throughline && location.protocol === 'file:') document.body.innerHTML = '<p style="color:#ccc;font:16px/1.6 system-ui;padding:40px">This film loads ES modules (its middle act is a Three.js scene), and a browser does not load those from a file on disk.<br>Run <code>node tools/serve.mjs</code> in the project folder and open the address it prints.</p>'; });
+</script>
+<script type="module">
+  // The middle act is a Three.js scene. It is an ES module, so it is imported, and the film is mounted from a module
+  // too: that way it runs after every act is there. Open this film over http (node tools/serve.mjs) — a browser
+  // does not load modules from a file on disk. The tools (stills, check, render) open it straight from disk.
+  import '../../acts/clay.js';
+
+  // The caret that typed the line becomes a ball rolling between clay shapes, comes to rest in a ring,
+  // and leaves as the rule under the word.
+  TL.mount(TL.film({
+    width: 1920, height: 1080, fps: 30,
+    thread: { color: '#ff5b2e' },
+    acts: [
+      { use: 'prompt', dur: 3.6, props: { text: '用 Three.js 搭一幕，接到这条线上', hint: '描述你想要的片子…' } },
+      { use: 'clay', dur: 5.2, handoff: { dur: 1.1, scale: 0.6, turn: 5 } },                                   // dive into the caret: the table is inside it
+      { use: 'wordmark', dur: 3.6, props: { tag: 'Three.js 的一幕，也在这条线上' }, handoff: { dur: 1.1, scale: 2, turn: -6 } },   // pull back to the lockup
+    ],
+  }), document.getElementById('stage'));
+</script>
+</html>

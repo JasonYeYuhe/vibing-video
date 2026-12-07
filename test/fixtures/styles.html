@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: every way into an act</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // One plain act, used five times on grounds of different colours, joined by every kind of handoff:
+  // a frame, a pan to the right, a pan up and to the left that also turns and pulls out, and an iris with a flood.
+  // Each act paints a green square centred where it says its thread is.
+  const BOX = [1000, 600], HALF = 40;
+  const path = u => { const k = Math.min(Math.max(u, 0), 1.2) / 1.2; return { x: 380 + 240 * k, y: 260 + 80 * Math.sin(k * 3), w: 14, h: 40, r: 3 }; };
+
+  TL.act('mark', {
+    box: BOX, bg: '#101010',
+    props: { tint: { default: '#101010', note: 'the ground' } },
+    setup: props => ({ tint: props.tint }),
+    thread: (s, u) => path(u),
+    draw(ctx, s, u, env) {
+      ctx.fillStyle = s.tint; ctx.fillRect(-20000, -20000, 40000, 40000);
+      env.lattice({ color: '#ffffff', alpha: 0.2 });
+      const p = path(u); ctx.fillStyle = '#00ff00'; ctx.fillRect(p.x - HALF, p.y - HALF, HALF * 2, HALF * 2);
+    },
+  });
+
+  const query = new URLSearchParams(location.search);
+  if (query.has('short')) {
+    // a pan whose flight is too short for its seam to start out of frame: the film must refuse it, and say why
+    try { TL.film({ width: 1280, height: 720, acts: [{ use: 'mark' }, { use: 'mark', handoff: { via: 'pan', travel: [300, 0] } }] }); window.refused = 'no error'; }
+    catch (e) { window.refused = e.message; }
+    try { TL.film({ width: 1280, height: 720, acts: [{ use: 'mark', props: { tnit: '#fff' } }] }); window.typo = 'no error'; }
+    catch (e) { window.typo = e.message; }
+  }
+
+  TL.mount(TL.film({
+    width: 1280, height: 720, fps: 30, thread: { color: '#ff0000', glow: 0 },
+    acts: [
+      { use: 'mark', dur: 1.2 },
+      { use: 'mark', dur: 1.2, props: { tint: '#1b2a4a' }, handoff: { via: 'frame', dur: 1, scale: 0.7, turn: 20 } },
+      { use: 'mark', dur: 1.2, props: { tint: '#3a1f2d' }, handoff: { via: 'pan', dur: 1, toward: 0 } },
+      { use: 'mark', dur: 1.2, props: { tint: '#17362a' }, handoff: { via: 'pan', dur: 1.2, toward: -140, scale: 1.4, turn: -30, arc: 0.15 } },
+      { use: 'mark', dur: 1.2, props: { tint: '#2a2a2a' }, handoff: { dur: 1, scale: 0.8, flood: 1 } },
+    ],
+  }), document.getElementById('stage'));
+</script>

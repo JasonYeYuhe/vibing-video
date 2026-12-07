@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: things a checker could get wrong</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // Cases that came out of a review of the checker. Each is either something switched that must be found,
+  // or honest motion that must not be called a switch. ?case= picks one.
+  //   dim     the whole ground steps a little brighter at once (a low-contrast cut)                 → must be found
+  //   crowd   five big bars slide while one small square is switched on                            → the square must be found
+  //   split   one square switched on in two halves, a moment apart, inside one frame               → must be found
+  //   dive    the camera dives five hundred times deeper in under a third of a second              → must pass
+  //   dense   a page full of small text under a slow zoom                                          → must pass
+  //   sweep   a thin bar crossing fast, its motion declared                                        → must pass
+  //   manygl  seventeen WebGL acts in one film                                                     → must be refused
+  const CASE = new URLSearchParams(location.search).get('case') || 'dim', BOX = [1000, 600];
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+  const thread = (s, u) => ({ x: 200 + 30 * clamp(u, 0, 2), y: 480, w: 16, h: 16 });
+
+  TL.act('quiet', {
+    box: BOX, bg: '#141414',
+    thread,
+    motion: (s, u0, u1) => (CASE === 'crowd' ? 600 : CASE === 'sweep' ? 9000 : 30) * Math.abs(u1 - u0),
+    draw(ctx, s, u) {
+      if (CASE === 'dim' && u >= 1.0123) { ctx.fillStyle = '#2a2a2a'; ctx.fillRect(-4000, -4000, 9000, 9000); }
+      ctx.fillStyle = '#2b3140'; ctx.fillRect(120, 60, 200, 40);                           // furniture that never changes
+      if (CASE === 'crowd') {
+        ctx.fillStyle = '#7d8799';
+        for (let i = 0; i < 5; i++) ctx.fillRect(40 + 600 * clamp(u, 0, 2) * (i % 2 ? -1 : 1) + (i % 2 ? 560 : 0), 120 + i * 70, 300, 56);
+        if (u >= 1.0123) { ctx.fillStyle = '#ebebeb'; ctx.fillRect(900, 500, 30, 30); }
+      }
+      if (CASE === 'split') {
+        ctx.fillStyle = '#ebebeb';
+        if (u >= 1 + 0.49 / 30) ctx.fillRect(600, 200, 30, 60);
+        if (u >= 1 + 0.51 / 30) ctx.fillRect(630, 200, 30, 60);
+      }
+      if (CASE === 'sweep') { ctx.fillStyle = '#ebebeb'; ctx.fillRect(40 + ((u * 9000) % 900), 200, 8, 80); }
+    },
+  });
+
+  TL.act('deep', {
+    box: BOX, bg: '#1b2030',
+    thread: (s, u) => ({ x: 500 + 20 * clamp(u, 0, 2), y: 300, w: 40, h: 40 }),
+    draw(ctx) { ctx.fillStyle = '#39445c'; for (let i = 0; i < 12; i++) ctx.fillRect(60 + i * 78, 80 + (i % 3) * 150, 50, 90); },
+  });
+
+  TL.act('page', {
+    kind: 'dom', box: BOX, bg: '#f3efe6',
+    css: `.tl-page pre { position: absolute; inset: 20px; margin: 0; font: 12px/15px ui-monospace, Menlo, monospace; color: #15171c; white-space: pre-wrap; overflow: hidden; }
+          .tl-page b { position: absolute; left: 492px; top: 292px; width: 16px; height: 16px; }`,
+    setup(props, kit, { el }) {
+      const rng = kit.rng(7), words = 'const let return function await async import export from value index total frame thread camera handoff reveal'.split(' ');
+      let text = ''; for (let i = 0; i < 2600; i++) text += words[Math.floor(rng() * words.length)] + (i % 17 === 16 ? ';\n' : ' ');
+      el.innerHTML = '<pre></pre><b></b>'; el.querySelector('pre').textContent = text;
+      return { mark: el.querySelector('b') };
+    },
+    thread: s => s.mark,
+    focus: (s, u) => { const k = 1 + 0.015 * clamp(u, 0, 2); return { x: 500, y: 300, w: 1000 / k, h: 600 / k }; },
+    motion: (s, u0, u1) => 12 * Math.abs(u1 - u0),
+  });
+
+  TL.act('flat', { kind: 'gl', box: BOX, bg: '#101010', thread, draw(gl) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } });
+
+  const acts = CASE === 'dive' ? [{ use: 'quiet', dur: 1.2 }, { use: 'deep', dur: 1.2, handoff: { dur: 0.3, scale: 0.002 } }]
+    : CASE === 'dense' ? [{ use: 'page', dur: 2 }]
+    : CASE === 'manygl' ? Array.from({ length: 17 }, (_, i) => ({ use: 'flat', dur: 1.2, handoff: i ? { dur: 0.3 } : undefined }))
+    : [{ use: 'quiet', dur: 2 }];
+  TL.mount(TL.film({ width: 1280, height: 720, fps: 30, thread: { color: '#ff5b2e', glow: 0 }, acts }), document.getElementById('stage'));
+</script>

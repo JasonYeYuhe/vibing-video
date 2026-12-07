@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>Vibing Video · styles</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script src="../../acts/prompt.js"></script>
+<script src="../../acts/panel.js"></script>
+<script src="../../acts/candles.js"></script>
+<script src="../../acts/wordmark.js"></script>
+<script>
+  // Three ways into an act that are not the iris, one each, chosen for what the two acts are to each other:
+  //   pan    the card lies beside the field on the same desk — same paper, same grid — so the camera just goes there
+  //   flood  from a web page to a chart is the biggest change of subject: the thread's colour takes the screen, a full stop
+  //   frame  the last candle is a tall bar; it opens like a door onto the lockup
+  TL.mount(TL.film({
+    width: 1920, height: 1080, fps: 30,
+    thread: { color: '#ff5b2e' },
+    acts: [
+      { use: 'prompt', dur: 2.9, props: { text: '换一种走法，接到下一幕', hint: '描述你想要的片子…' } },
+      { use: 'panel', dur: 3.8, props: { title: '下一幕，就在同一张桌面上' }, handoff: { via: 'pan', dur: 1.2, toward: 12 } },
+      { use: 'candles', dur: 4.2, handoff: { dur: 1.3, flood: 1, scale: 0.8, turn: -5 } },
+      { use: 'wordmark', dur: 3.6, props: { tag: '横移、铺色、开窗，还是一条线' }, handoff: { via: 'frame', dur: 1.1, scale: 2.2, turn: 5 } },
+    ],
+  }), document.getElementById('stage'));
+</script>
+</html>

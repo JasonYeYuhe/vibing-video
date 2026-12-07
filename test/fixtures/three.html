@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: an act written with Three.js</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script type="module">
+  // A Three.js act between two canvas acts. Like the acts in kinds.html, each paints a green square centred exactly
+  // where it says its thread is — here a point flying through a scene, seen by a camera that circles it.
+  // The square is drawn by THREE.WebGLRenderer through threeStage(), the same way acts/clay.js draws.
+  import { THREE, threeStage } from '../../lib/throughline-three.js';
+
+  const BOX = [1000, 600], HALF = 40, part = u => Math.min(Math.max(u, 0), 2) / 2;
+  const path = u => { const k = part(u); return { x: 300 + 400 * k, y: 220 + 160 * Math.sin(k * 3), w: 12, h: 12 }; };
+
+  TL.act('m2d', {
+    box: BOX, bg: '#101010',
+    thread: (s, u) => path(u),
+    draw(ctx, s, u) { const p = path(u); ctx.fillStyle = '#00ff00'; ctx.fillRect(p.x - HALF, p.y - HALF, HALF * 2, HALF * 2); },
+  });
+
+  const spot = (u, out) => { const k = part(u); return out.set(-3 + 6 * k, 1 + Math.sin(k * 4), 2 * Math.cos(k * 3)); };
+  TL.act('m3', {
+    kind: 'gl', box: BOX, bg: '#101010',
+    setup(props, kit, info) {
+      const stage = threeStage(info, { fov: 40, near: 0.1, far: 100 }), scene = new THREE.Scene();
+      scene.background = new THREE.Color('#101010');
+      const square = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x00ff00 }));
+      scene.add(square);
+      return { stage, scene, square, p: new THREE.Vector3() };
+    },
+    aim(s, u) {
+      const k = part(u), cam = s.stage.camera;
+      cam.position.set(9 * Math.sin(k * 1.2 - 0.5), 3 + 2 * k, 9 * Math.cos(k * 1.2 - 0.5));
+      cam.lookAt(0, 0.5, 0);
+      cam.updateMatrixWorld();
+      return cam;
+    },
+    thread(s, u) { this.aim(s, u); const p = s.stage.toBox(spot(u, s.p)); return { x: p.x, y: p.y, w: 12, h: 12 }; },
+    draw(gl, s, u, env) {
+      const cam = this.aim(s, u);
+      spot(u, s.square.position);
+      s.square.quaternion.copy(cam.quaternion);                                              // flat to the camera, so it stays a square
+      s.square.scale.setScalar(2 * HALF * s.stage.toBox(s.square.position).depth / s.stage.focal);   // HALF px either side, however far away
+      s.stage.render(s.scene, env);
+    },
+  });
+
+  TL.mount(TL.film({
+    width: 1280, height: 720, fps: 30, thread: { color: '#ff0000', glow: 0 },
+    acts: [
+      { use: 'm2d', dur: 2 },
+      { use: 'm3', dur: 2, handoff: { dur: 1, scale: 0.6, turn: 25 } },
+      { use: 'm2d', dur: 2, handoff: { dur: 1, scale: 1.8, turn: -40 } },
+    ],
+  }), document.getElementById('stage'));
+</script>

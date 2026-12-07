@@ -1,0 +1,25 @@
+{
+  "name": "vibing-video",
+  "version": "0.4.1",
+  "description": "Vibing Video: motion films in one take. Effects made of canvas, HTML, WebGL or Three.js share one contract, one thread is handed from each to the next (through an iris, a frame, a pan or a flood), and a checker measures whether anything jumps, pops or flickers.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "acts": "node tools/acts.mjs",
+    "stills": "node tools/stills.mjs films/demo/film.html",
+    "check": "node tools/check.mjs films/demo/film.html",
+    "check:control": "node tools/check.mjs films/demo/film.html --control",
+    "render": "node tools/render.mjs films/demo/film.html --out out/demo.mp4",
+    "cues": "node tools/cues.mjs films/demo/film.html",
+    "check:mixed": "node tools/check.mjs films/mixed/film.html",
+    "render:mixed": "node tools/render.mjs films/mixed/film.html --out out/mixed.mp4",
+    "check:three": "node tools/check.mjs films/three/film.html",
+    "render:three": "node tools/render.mjs films/three/film.html --out out/three.mp4",
+    "check:styles": "node tools/check.mjs films/styles/film.html",
+    "render:styles": "node tools/render.mjs films/styles/film.html --out out/styles.mp4",
+    "serve": "node tools/serve.mjs",
+    "test": "node --test test/"
+  }
+}

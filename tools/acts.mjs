@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // acts — what is on the shelf.
 //
-//   node tools/acts.mjs                     every act in acts/: what it is, what it takes, and a sheet of stills
+//   node tools/acts.mjs                     every act on the shelf (this package's acts/): what it is, what it takes, stills
 //   node tools/acts.mjs acts/globe.js       only these files (or folders)
 //   options: --json (the catalogue on stdout, no pictures)  --out out/acts.png  --no-sheet  --shrink 0.25
 //
@@ -17,7 +17,8 @@ import { args, open, fmt } from './shared.mjs';
 import { decode, encode } from './png.mjs';
 
 const a = args();
-const given = a._.length ? a._ : ['acts'];
+// with no files named, the shelf that comes with the tools — wherever they were installed, whatever the folder now
+const given = a._.length ? a._ : [resolve(dirname(fileURLToPath(import.meta.url)), '../acts')];
 const files = given.flatMap(p => statSync(p).isDirectory() ? readdirSync(p).filter(f => f.endsWith('.js')).sort().map(f => join(p, f)) : [p]);
 if (!files.length) { console.error(`no act files in ${given.join(', ')}`); process.exit(2); }
 

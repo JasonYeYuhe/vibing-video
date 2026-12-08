@@ -32,6 +32,19 @@ test('the command: help lists every tool, a tool that does not exist is a usage 
   assert.match(handed.stderr, /usage: node tools\/read\.mjs/);
 });
 
+test('the command: `acts` in a folder somewhere else shows the shelf that came with the package, options or not', { skip: !chrome && 'no Chrome on this machine' }, () => {
+  // until 0.5.2, `vibing-video acts --out x` looked for acts/ in the folder it was run in: the value of --out was
+  // taken for a file named on the command line
+  const dir = mkdtempSync(join(tmpdir(), 'throughline-acts-'));
+  try {
+    const shelf = run(['acts', '--json', '--out', join(dir, 'sheet.png')], dir);
+    assert.equal(shelf.status, 0, shelf.stderr);
+    const names = JSON.parse(shelf.stdout).map(x => x.name);
+    for (const act of ['prompt', 'candles', 'wordmark', 'panel']) assert.ok(names.includes(act), `${act} is on the shelf: ${names.join(', ')}`);
+    assert.ok(readFileSync(join(dir, 'acts', 'wordmark.html'), 'utf8').includes('throughline.js'), 'and each act has a page of its own where --out said');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the command: a film started with `new`, in a folder somewhere else, opens and has no jumps — and is not written over', { skip: !chrome && 'no Chrome on this machine' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'throughline-new-'));
   try {

@@ -2,6 +2,17 @@
 
 What changed and why is told at length, in Chinese, in the sections of `README.md` named below.
 
+## 0.5.2 — 2026-12-08
+
+Published: on npm as `vibing-video`, the sample films playing at https://jasonyeyuhe.github.io/vibing-video/, and the five rendered films
+attached to the [release on GitHub](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2).
+
+- **Fixed: `vibing-video acts` with options looked in the wrong folder.** `vibing-video acts --out sheet.png` took
+  the value of `--out` for a file named on the command line, so it did not fall back to the package's own acts, and
+  looked for `acts/` in the folder it was run in. Found by installing the packed package into an empty folder and
+  using it. `tools/acts.mjs` itself now defaults to the shelf next to it, wherever it is run from.
+- `package.json` is no longer private; its homepage is the page of sample films.
+
 ## 0.5.1 — 2026-12-08
 
 What the first full run on GitHub's machine found (README: 「0.5.1：公开当天 CI 找到的一处」).

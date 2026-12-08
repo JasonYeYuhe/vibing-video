@@ -13,15 +13,31 @@ The engine inside is called throughline (`lib/throughline.js`, the `TL` global, 
 
 The sample films are web pages, drawn frame by frame in the browser:
 
+They play at <https://jasonyeyuhe.github.io/vibing-video/>, or from a clone:
+
 ```bash
 node tools/serve.mjs          # then open http://localhost:4173/
 ```
 
-`index.html` plays the five of them, each next to its own slideshow version (the control, see below).
+`index.html` plays the five of them, each next to its own slideshow version (the control, see below). The rendered
+mp4s are attached to the [v0.5.2 release](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2).
 
 ## Run it
 
-Node 22 or later, ffmpeg, and any Chrome or Chromium. No npm dependencies, nothing to install.
+Node 22 or later, ffmpeg, and any Chrome or Chromium. Nothing else.
+
+In a folder of your own:
+
+```bash
+npm install vibing-video
+npx vibing-video new my-film                  # a film of three acts; its scripts point into node_modules
+npx vibing-video check my-film/film.html
+```
+
+Install first: a film started by a bare `npx vibing-video new` points into npx's cache, and stops opening when the
+cache is cleared.
+
+In a clone of this repository nothing needs installing:
 
 ```bash
 node tools/acts.mjs                                   # the acts on the shelf, and a sheet of stills

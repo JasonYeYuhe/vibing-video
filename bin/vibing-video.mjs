@@ -59,7 +59,6 @@ if (name === '--version' || name === '-v') {
   console.log(`${shown}\n\n  open it in a browser with ?play after the address, then:\n  vibing-video stills ${shown} --handoffs\n  vibing-video check  ${shown}\n  vibing-video render ${shown} --out film.mp4`);
 } else if (Object.hasOwn(TOOLS, name)) {
   const args = [...rest];
-  if (name === 'acts' && !args.some(a => !a.startsWith('--'))) args.unshift(join(home, 'acts'));      // the shelf that came with the package
   if (name === 'serve' && !args.includes('--root')) args.push('--root', process.cwd());
   const run = spawnSync(process.execPath, [join(home, 'tools', `${name}.mjs`), ...args], { stdio: 'inherit' });
   process.exit(run.status ?? 1);

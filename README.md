@@ -4,7 +4,7 @@
 
 这是 0.5 版：核心、七个演示特效、渲染器、检查器、可读性检查和五条样片。幕可以用三种东西来做：2D 画布、网页（HTML 和 CSS）、WebGL 的 3D 场景（可以直接写，也可以用 Three.js），三种可以在同一条片子里混用。线从一幕交给下一幕有七种走法。还没有声音（见「还没做的」）。
 
-想先看效果：运行 `node tools/serve.mjs`，打开它给出的地址。首页在浏览器里现场播放五条样片，每条都可以切换到它自己的幻灯片对照版。
+想先看效果：打开 <https://jasonyeyuhe.github.io/vibing-video/>，或者在这个文件夹里运行 `node tools/serve.mjs`，打开它给出的地址。首页在浏览器里现场播放五条样片，每条都可以切换到它自己的幻灯片对照版。渲染好的视频在 [v0.5.2 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2)。
 
 English overview: [README.en.md](README.en.md)。给智能体的工作顺序在 [SKILL.md](SKILL.md)。
 
@@ -65,7 +65,7 @@ English overview: [README.en.md](README.en.md)。给智能体的工作顺序在 
 - 首页 `index.html`：五条样片在浏览器里现场播放。
 - `README.en.md`、`CHANGELOG.md`，以及 `.github/workflows/test.yml`（每次推送时在 macOS 上跑全部测试，结果在仓库的 Actions 页）。
 - 名字在公开之前查过（2026-12-08）：npm 上 `vibing-video` 没有被占用，GitHub 上当时没有同名的仓库。仓库在 <https://github.com/JasonYeYuhe/vibing-video>。`throughline` 在 npm 上是别人的包，所以引擎不单独发布。
-- `package.json` 里还留着 `"private": true`，防止误发布；决定发到 npm 时去掉这一行。
+- 0.5.2 起发布在 npm 上（`npm install vibing-video`），样片页在 <https://jasonyeyuhe.github.io/vibing-video/>，五条渲染好的视频附在 [GitHub 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2)。
 
 **审阅里没有做的。** 它的「接下来该做」里有六项：字幕和配音的时间轴；十几个通用的讲解类的幕；竖屏和方形的版式；从节拍点合成声音；更快的检查和渲染；幕的在线目录页。这一版都没有做。首页只放了样片，不是幕的目录。
 
@@ -128,7 +128,7 @@ Gemini 的原话在 [docs/gemini-review-2026-12-07.md](docs/gemini-review-2026-1
 
 ## 样片
 
-五条样片都在 `films/` 里。视频要自己渲染（`out/` 不进仓库），每条一两分钟；或者直接在首页上看。
+五条样片都在 `films/` 里。渲染好的 1080p30 视频附在 [v0.5.2 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2)，也可以直接在[样片页](https://jasonyeyuhe.github.io/vibing-video/)上看；自己渲染每条一两分钟（`out/` 不进仓库）。
 
 `films/turns`，25.0 秒，1080p30。四处交接用了 0.5 版新增的四种方式：
 
@@ -178,7 +178,19 @@ Gemini 的原话在 [docs/gemini-review-2026-12-07.md](docs/gemini-review-2026-1
 
 ## 运行
 
-需要 Node 22 以上、ffmpeg，以及任意一个 Chrome 或 Chromium。没有 npm 依赖，不用安装。
+需要 Node 22 以上、ffmpeg，以及任意一个 Chrome 或 Chromium。没有别的依赖。
+
+在自己的文件夹里用：
+
+```bash
+npm install vibing-video                      # 装进 ./node_modules
+npx vibing-video new my-film                  # 写一条三幕的片子，脚本指向 node_modules 里的引擎和幕
+npx vibing-video check my-film/film.html      # 下面的工具都可以这样调
+```
+
+先装再用：不装直接 `npx vibing-video new`，片子里的路径会指向 npx 的缓存，缓存清掉以后片子就打不开了。
+
+在这个仓库里用：不用安装，直接运行 `tools/` 下的脚本。
 
 ```bash
 node tools/acts.mjs                                        # 有哪些幕、各收什么参数，并出一张总览图
@@ -189,7 +201,7 @@ node tools/read.mjs   films/demo/film.html                 # 每一行字：多�
 node tools/render.mjs films/demo/film.html --out out/demo.mp4            # 草稿：1080p30
 node tools/render.mjs films/demo/film.html --out out/demo-4k.mp4 --final # 成片：4K60
 node tools/cues.mjs   films/demo/film.html                 # 适合放声音的时刻，带帧号
-node --test test/*.test.mjs                                # 79 项测试（其中 30 项会启动 Chrome，整套约 5 分钟）
+node --test test/*.test.mjs                                # 80 项测试（其中 31 项会启动 Chrome，整套约 5 分钟）
 ```
 
 把路径换成 `films/turns/film.html`、`films/styles/film.html`、`films/mixed/film.html` 或 `films/three/film.html` 就是另外四条样片。

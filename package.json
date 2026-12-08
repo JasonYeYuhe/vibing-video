@@ -29,6 +29,6 @@
     "check:three": "node tools/check.mjs films/three/film.html",
     "render:three": "node tools/render.mjs films/three/film.html --out out/three.mp4",
     "serve": "node tools/serve.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.mjs"
   }
 }

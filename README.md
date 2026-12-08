@@ -165,7 +165,7 @@ node tools/read.mjs   films/demo/film.html                 # 每一行字：多�
 node tools/render.mjs films/demo/film.html --out out/demo.mp4            # 草稿：1080p30
 node tools/render.mjs films/demo/film.html --out out/demo-4k.mp4 --final # 成片：4K60
 node tools/cues.mjs   films/demo/film.html                 # 适合放声音的时刻，带帧号
-node --test test/                                          # 77 项测试（其中 29 项会启动 Chrome，整套约 5 分钟）
+node --test test/*.test.mjs                                # 77 项测试（其中 29 项会启动 Chrome，整套约 5 分钟）
 ```
 
 把路径换成 `films/turns/film.html`、`films/styles/film.html`、`films/mixed/film.html` 或 `films/three/film.html` 就是另外四条样片。

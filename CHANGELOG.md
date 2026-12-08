@@ -23,6 +23,8 @@ The five things the 0.4.1 review got right and 0.4.1 left alone, and four more w
 - **Fixed, found by the checker in the new film:** an HTML thread was measured while its act was still turned for a
   flip, and drawn a few hundred pixels from where the film said it was.
 - Films hold their last frame (`tail`); pale captions in the sample acts were given enough contrast to read.
+- The tests are run as `node --test test/*.test.mjs`: `node --test test/` does not work on Node 22, the oldest
+  version this asks for.
 - One command for all the tools (`vibing-video check film.html`), `vibing-video new` for a film to start from,
   `serve --root`, and `index.html`: the sample films, playing in the browser.
 

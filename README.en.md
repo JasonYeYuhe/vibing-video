@@ -31,7 +31,7 @@ node tools/check.mjs  films/turns/film.html --control # the same film as a slide
 node tools/read.mjs   films/turns/film.html           # can the words be read?
 node tools/render.mjs films/turns/film.html --out out/turns.mp4   # 1080p30 with motion blur (--final: 4K60)
 node tools/cues.mjs   films/turns/film.html           # the instants a sound could sit on
-node --test test/                                     # the tests; most of the time goes to the ones that start Chrome
+node --test test/*.test.mjs                           # the tests; most of the time goes to the ones that start Chrome
 ```
 
 `bin/vibing-video.mjs` is the same tools under one name (`vibing-video check film.html`), and

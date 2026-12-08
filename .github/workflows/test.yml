@@ -16,4 +16,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/
+      # Node 22 is the oldest the README promises, so that is what runs here
+      - run: node --test test/*.test.mjs

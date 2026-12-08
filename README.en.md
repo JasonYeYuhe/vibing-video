@@ -24,6 +24,8 @@ mp4s are attached to the [latest release](https://github.com/JasonYeYuhe/vibing-
 
 ## Run it
 
+The package is on npm as [`vibing-video`](https://www.npmjs.com/package/vibing-video).
+
 Node 22 or later, ffmpeg, and any Chrome or Chromium. Nothing else.
 
 In a folder of your own:

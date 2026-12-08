@@ -4,6 +4,8 @@ What changed and why is told at length, in Chinese, in the sections of `README.m
 
 ## 0.5.3 — 2026-12-08
 
+The first version on npm: <https://www.npmjs.com/package/vibing-video>.
+
 - **An installed Chrome draws WebGL in software too (`--use-angle=swiftshader-webgl`)**, on SwiftShader as the
   headless shell does. The first run of 0.5.2 on GitHub's runner, whose graphics card is a virtual one, failed one
   test because a page got no WebGL 2 context at all; the same test had passed on the run before. With 2-D canvases

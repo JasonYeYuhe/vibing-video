@@ -65,7 +65,7 @@ English overview: [README.en.md](README.en.md)。给智能体的工作顺序在 
 - 首页 `index.html`：五条样片在浏览器里现场播放。
 - `README.en.md`、`CHANGELOG.md`，以及 `.github/workflows/test.yml`（每次推送时在 macOS 上跑全部测试，结果在仓库的 Actions 页）。
 - 名字在公开之前查过（2026-12-08）：npm 上 `vibing-video` 没有被占用，GitHub 上当时没有同名的仓库。仓库在 <https://github.com/JasonYeYuhe/vibing-video>。`throughline` 在 npm 上是别人的包，所以引擎不单独发布。
-- npm 上的包名是 `vibing-video`（`npm install vibing-video`），样片页在 <https://jasonyeyuhe.github.io/vibing-video/>，五条渲染好的视频附在 [GitHub 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/latest)。
+- 包发布在 npm 上：[`vibing-video`](https://www.npmjs.com/package/vibing-video)（`npm install vibing-video`，0.5.3 起），样片页在 <https://jasonyeyuhe.github.io/vibing-video/>，五条渲染好的视频附在 [GitHub 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/latest)。
 
 **审阅里没有做的。** 它的「接下来该做」里有六项：字幕和配音的时间轴；十几个通用的讲解类的幕；竖屏和方形的版式；从节拍点合成声音；更快的检查和渲染；幕的在线目录页。这一版都没有做。首页只放了样片，不是幕的目录。
 

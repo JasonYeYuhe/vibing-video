@@ -63,8 +63,8 @@ English overview: [README.en.md](README.en.md)。给智能体的工作顺序在 
 
 - 一个统一的命令入口 `bin/vibing-video.mjs`（`vibing-video check film.html`），以及 `vibing-video new 文件夹`，在任意位置生成一条三幕的起步片子。`tools/serve.mjs` 多了 `--root`。
 - 首页 `index.html`：五条样片在浏览器里现场播放。
-- `README.en.md`、`CHANGELOG.md`，以及 `.github/workflows/test.yml`（在 macOS 上跑全部测试；这个流程还没有在 GitHub 上实际运行过）。
-- 名字查过了（2026-12-08）：npm 上 `vibing-video` 没有被占用，GitHub 上没有同名的仓库。`throughline` 在 npm 上是别人的包，所以引擎不单独发布。
+- `README.en.md`、`CHANGELOG.md`，以及 `.github/workflows/test.yml`（每次推送时在 macOS 上跑全部测试，结果在仓库的 Actions 页）。
+- 名字在公开之前查过（2026-12-08）：npm 上 `vibing-video` 没有被占用，GitHub 上当时没有同名的仓库。仓库在 <https://github.com/JasonYeYuhe/vibing-video>。`throughline` 在 npm 上是别人的包，所以引擎不单独发布。
 - `package.json` 里还留着 `"private": true`，防止误发布；决定发到 npm 时去掉这一行。
 
 **审阅里没有做的。** 它的「接下来该做」里有六项：字幕和配音的时间轴；十几个通用的讲解类的幕；竖屏和方形的版式；从节拍点合成声音；更快的检查和渲染；幕的在线目录页。这一版都没有做。首页只放了样片，不是幕的目录。
@@ -481,7 +481,7 @@ docs/                      Gemini 4 Carbon 对 0.4 版的审阅意见，原文�
 - **检查器不判断好不好看。** 节奏和审美仍然要人看。
 - **极快的细线仍会被模糊成几根。** 运动模糊每帧最多曝光 64 次。一条细线在快门打开的那半帧里移动超过约 190 像素时，相邻两次曝光之间有空隙。
 - **字体随系统变。** 换一台不是 macOS 的机器，字形和排版会不同。
-- **只在一台 Mac 上跑过。** Linux 和 Windows 没有测。仓库里的 CI 流程也还没有实际运行过。
+- **只在 macOS 上跑过。** 开发用的是一台 Mac，CI 也是 macOS。Linux 和 Windows 没有测。
 - **没有完整渲过 4K60。**
 
 ## 许可证

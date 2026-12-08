@@ -53,6 +53,11 @@ export async function launch({ width = 1920, height = 1080, scale = 1, tmp = tmp
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     '--allow-file-access-from-files',
     '--enable-unsafe-swiftshader',         // WebGL in software, for acts of kind 'gl'; these browsers only ever open local films
+    // An installed Chrome draws 2-D canvases on the graphics card, and on a busy machine the card did not round the
+    // edge of a letter the same way twice: the same instant came out 1/255 different in up to 174 pixels. Canvases
+    // drawn in software come out the same every time, as they always have in the headless shell. (Turning the card
+    // off altogether does that too, but made the tests several times slower; WebGL stays on the card.)
+    ...(chrome.shell ? [] : ['--disable-accelerated-2d-canvas']),
     ...flags,
     'about:blank',
   ];
@@ -134,7 +139,10 @@ export async function launch({ width = 1920, height = 1080, scale = 1, tmp = tmp
   async function close() {
     try { await send('Browser.close'); } catch { /* already gone */ }
     await new Promise(r => { if (proc.exitCode !== null) r(); else { proc.once('exit', r); setTimeout(() => { proc.kill('SIGKILL'); r(); }, 3000).unref(); } });
-    rmSync(profile, { recursive: true, force: true });
+    // An installed Chrome starts helpers that outlive it (its crash handler, its updater), and they inherit these
+    // pipes: left open, they kept the tool that called us from ending for as long as the helpers lived.
+    for (const pipe of [proc.stderr, toChrome, fromChrome]) pipe.destroy();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });   // a helper may still be writing in it for a moment
   }
 
   return { page, close, chrome: chrome.path };

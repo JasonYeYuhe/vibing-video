@@ -73,7 +73,9 @@ node --test test/*.test.mjs                           # the tests; most of the t
 
 ## What it does not do
 
-No sound (there is a cue sheet, nothing is synthesised). The acts are laid out for 16:9. System fonts, so type differs between machines;
+No sound (there is a cue sheet, nothing is synthesised). The acts are laid out for 16:9. 3D is drawn in software in
+the headless shell, which makes heavy scenes slow; an installed Chrome draws 3D on the graphics card and is made to
+draw 2-D canvases in software, so that an instant comes out the same every time (`repeat` lets a shade in a few pixels pass, and lists it). System fonts, so type differs between machines;
 it has been run on one Mac. Seven demo acts, written for the sample films. The checker does not judge rhythm or
 taste, and says where its eyes end: things smaller than about a dozen pixels, fainter than about a sixth of full
 contrast, or inside a region an act has declared to change in steps. The full list is under 「还没做的」 in

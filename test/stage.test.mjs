@@ -293,6 +293,22 @@ test('found: the whole picture stepping a little brighter at once, a small thing
   assert.ok(split.pops[0].box[2] <= split.pops[1].box[0] + 3, 'the left half first, then the right');
 });
 
+test('repeat: an act that goes by the clock is the same picture twice; one that remembers how often it was drawn is not, and the check says where and by how much', { skip: noChrome }, async () => {
+  const measure = await import('../tools/measure.mjs');
+  const again = async name => { const { browser, page, film } = await open(holes, { query: { case: name } }); try { return await measure.repeat(page, film); } finally { await browser.close(); } };
+  assert.deepEqual(await again('sweep'), { of: 12, same: 12, shade: [], unlike: [] });
+  const memory = await again('memory');
+  assert.equal(memory.same, 0, 'not one instant came out the same');
+  assert.deepEqual(memory.shade, [], 'and none of them only by a shade');
+  assert.deepEqual(memory.unlike.map(d => Math.round(d.t * 1000)), Array.from({ length: 12 }, (_, i) => Math.round(2000 * (i + 0.37) / 12)));
+  for (const d of memory.unlike) {
+    assert.ok(d.most > 150, `a light square on a dark ground, not a shade (${d.most} of 255)`);
+    assert.ok(d.px >= 60 && d.px <= 2 * 34 * 34, `two squares at most (${d.px} px)`);
+    // the square is 30 units high from y = 300, in a 1000 × 600 box shown at 1.08 px a unit, 36 px down the picture
+    assert.ok(Math.abs(d.box[1] - (36 + 300 * 1.08)) <= 2 && Math.abs(d.box[3] - (36 + 330 * 1.08)) <= 2, `in the square's rows (${d.box.join(' ')})`);
+  }
+});
+
 test('not mistakes: a dive five hundred times deeper in nine frames, a page of small text under a slow zoom, a thin bar crossing fast', { skip: noChrome }, async () => {
   const dive = await watchHole('dive');
   assert.ok(dive.fastest > 3000, `the dive is as steep as meant (${Math.round(dive.fastest)} px in a frame)`);

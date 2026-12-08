@@ -20,7 +20,6 @@
 // Exit status 0 when every handoff is carried and nothing jumps, pops or flickers; 1 otherwise.
 // With --control it is the other way round, and stricter: 0 only when every swap was found, by the model and in the picture.
 
-import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { args, open, fmt } from './shared.mjs';
@@ -63,10 +62,7 @@ try {
   const flickers = seen.pops.filter(p => p.flicker), stray = seen.pops.filter(p => !p.flicker);
 
   // ── repeat: the same instants, shot in two different orders
-  const times = Array.from({ length: 12 }, (_, i) => film.duration * (i + 0.37) / 12);
-  const shoot = async order => { const out = {}; for (const i of order) { await page.eval(`throughline.seek(${times[i]})`); out[i] = createHash('sha1').update(await page.shot()).digest('hex'); } return out; };
-  const first = await shoot(times.map((_, i) => i)), second = await shoot(times.map((_, i) => i).reverse());
-  const same = times.filter((_, i) => first[i] === second[i]).length;
+  const again = await measure.repeat(page, film);
 
   // ── verdicts
   const within = (list, t0, t1) => list.filter(j => j.t >= t0 - dt && j.t <= t1 + dt);
@@ -107,8 +103,11 @@ try {
   const threadOk = onAll === 1;
   line('thread', `on screen ${fmt(onAll * 100, 1)} % of the film · never thinner than ${fmt(thin, 1)} px`, threadOk);
 
-  const repeatOk = same === times.length;
-  line('repeat', `${same}/${times.length} instants gave identical pixels when shot again in reverse order`, repeatOk);
+  const repeatOk = again.unlike.length === 0;
+  line('repeat', `${again.of - again.unlike.length}/${again.of} instants gave the same picture when shot again in reverse order${again.shade.length ? ` (${again.shade.length} to within a shade)` : ''}`, repeatOk);
+  // which instants, and how unlike: a few pixels a shade apart is the browser, a patch that is somewhere else is the film
+  const differ = (d, what) => `${what} at ${fmt(d.t)} s: ${d.px} px differ, by up to ${d.most} of 255, in box ${d.box.join(' ')}`;
+  if (again.unlike.length || again.shade.length) console.log(`\n  ${[...again.unlike.map(d => differ(d, 'not the same twice')), ...again.shade.map(d => differ(d, 'a shade apart'))].slice(0, 8).join('\n  ')}`);
   if (stray.length || flickers.length) console.log(`\n  ${[...flickers, ...stray].slice(0, 8).map(p => `${p.flicker ? 'flicker' : 'pop'} at ${fmt(p.t, 3)} s, ${p.area} px in the small picture, box ${p.box.join(' ')} (${p.act})`).join('\n  ')}`);
 
   // rhythm: numbers only
@@ -127,7 +126,7 @@ try {
   Object.assign(report, {
     model: { jumps: model.jumps, fastest: Math.max(...model.moved) }, picture: a['no-picture'] ? null : { cuts, biggest, suspects, taken },
     local: a['no-picture'] ? null : { examined: seen.examined, steadied: seen.steadied, skipped: seen.skipped, flickers: flickers.map(brief), pops: stray.map(brief), steps: seen.steps, stepShare: seen.stepShare },
-    thread: { onScreen: onAll, thinnest: thin }, repeat: { same, of: times.length },
+    thread: { onScreen: onAll, thinnest: thin }, repeat: again,
     rhythm: { acts: durs, still, longestRest: rest * dt, handoffs: ways }, pass: ok,
   });
 

@@ -18,9 +18,11 @@
   //   turnover  a flip out of an act whose thread is an HTML node                                  → measured flat, whatever turn the plate was left with
   //   rush    a camera crossing two screens in 0.6 s over a busy ground; a square switched on half-way  → must be found
   //   rushclean  the same crossing with nothing switched in it                                     → must pass
+  //   memory  a square that sits further right every time its act is drawn, whatever the clock says   → must not be the same twice
   const CASE = new URLSearchParams(location.search).get('case') || 'dim', BOX = [1000, 600];
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const thread = (s, u) => ({ x: 200 + 30 * clamp(u, 0, 2), y: 480, w: 16, h: 16 });
+  let drawn = 0;
 
   TL.act('quiet', {
     box: BOX, bg: '#141414',
@@ -40,6 +42,7 @@
         if (u >= 1 + 0.51 / 30) ctx.fillRect(630, 200, 30, 60);
       }
       if (CASE === 'sweep') { ctx.fillStyle = '#ebebeb'; ctx.fillRect(40 + ((u * 9000) % 900), 200, 8, 80); }
+      if (CASE === 'memory') { ctx.fillStyle = '#ebebeb'; ctx.fillRect(500 + 2 * (drawn++ % 150), 300, 30, 30); }
     },
   });
 

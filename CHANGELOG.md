@@ -2,6 +2,27 @@
 
 What changed and why is told at length, in Chinese, in the sections of `README.md` named below.
 
+## 0.5.1 — 2026-12-08
+
+What the first full run on GitHub's machine found (README: 「0.5.1：公开当天 CI 找到的一处」).
+
+- **An installed Chrome draws 2-D canvases in software (`--disable-accelerated-2d-canvas`).** On a busy machine its
+  accelerated canvas did not round the edge of a letter the same way twice: the same instant came out 1/255
+  different in up to 174 pixels, and `repeat` failed now and then. The headless shell, which has no card to use,
+  was never seen to. Turning the card off altogether (`--disable-gpu`) cured it too, but made the tests several times slower;
+  WebGL stays on the card.
+- **`repeat` lets a shade pass, and lists it.** Two shots of an instant that differ by at most 2 of 255 in at most
+  0.1 % of the picture count as the same. The canvas switch removes the likely source, but that could not be shown
+  side by side with the card under the same load afterwards; this keeps rounding of that kind, from
+  wherever it comes, from failing a film. An act that remembers what it drew differs by far more.
+- **`repeat` says what was not the same**: which instants, how many pixels, by how much at most, and in what box.
+  It used to give a count and nothing else.
+- **`repeat` is tested against an act that must fail it**, one that remembers how often it was drawn. It was the one
+  question of the five that had never been shown to see anything.
+- **Fixed: a tool could stay alive after it had finished.** An installed Chrome leaves helpers behind (its crash
+  handler, its updater) that held on to the pipes between the tool and the browser. They are closed with the browser.
+  Removing the browser's profile folder is retried for a moment, for a helper still writing in it.
+
 ## 0.5.0 — 2026-12-08
 
 The five things the 0.4.1 review got right and 0.4.1 left alone, and four more ways into an act (README: 「0.5：把审阅里剩下的做完」).

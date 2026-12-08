@@ -184,6 +184,19 @@ test('held steady, a thing switched on under a fast camera is a pop; the furnitu
   assert.equal((await watch(t => seenBy(0), { moved, lens: async t => [2 ** (t * 30), 0, 0, 2 ** (t * 30), 0, 0] })).skipped, 30);
 });
 
+test('compare(): a shade in a few pixels is the browser; more pixels, or more than a shade, is the film', async () => {
+  const { compare } = await import('../tools/measure.mjs');
+  const W = 200, H = 100, ground = () => { const p = new Uint8Array(W * H * 3); p.fill(40); return p; };
+  const png = p => encode(W, H, p), base = png(ground());
+  const nudge = (n, by) => { const p = ground(); for (let i = 0; i < n; i++) p[(30 * W + 50 + i) * 3 + 1] += by; return png(p); };
+  assert.deepEqual(compare(base, base), { px: 0, most: 0, box: null, shade: true });
+  assert.deepEqual(compare(base, nudge(20, 1)), { px: 20, most: 1, box: [50, 30, 70, 31], shade: true });   // 0.1 % of 20,000 px is 20
+  assert.equal(compare(base, nudge(20, 2)).shade, true);
+  assert.equal(compare(base, nudge(20, 3)).shade, false, 'three shades is more than rounding');
+  assert.equal(compare(base, nudge(21, 1)).shade, false, 'and so is a shade in more than 0.1 % of the picture');
+  assert.equal(compare(base, png(new Uint8Array(W * H * 3))).shade, false);
+});
+
 test('PNG round trip', () => {
   const w = 37, h = 11, rgb = new Uint8Array(w * h * 3).map((_, i) => (i * 73 + (i >> 3) * 5) & 255);
   const back = decode(encode(w, h, rgb));

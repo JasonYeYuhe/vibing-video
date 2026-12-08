@@ -52,3 +52,41 @@ export async function pictures(page, film, { moved = [], shrink = 0.25, calm = 1
   taken.seconds = Math.round((Date.now() - clock) / 100) / 10;
   return Object.assign(seen, { taken });
 }
+
+/**
+ * Two screenshots of what should be the same picture, compared. → { px, most, box, shade }: how many pixels differ,
+ * the most any channel differs by (of 255), the box they lie in, and whether that is only a shade — at most 2 of 255
+ * in at most 0.1 % of the picture. A shade is the browser rounding the edge of a letter another way, as an installed
+ * Chrome drawing on the graphics card was seen to do on a busy machine; a film that is not a function of time moves
+ * or changes something, and that is more.
+ */
+export function compare(pngA, pngB) {
+  const a = decode(pngA), b = decode(pngB), all = a.width * a.height;
+  if (a.width !== b.width || a.height !== b.height) return { px: all, most: 255, box: [0, 0, a.width, a.height], shade: false };
+  let px = 0, most = 0, x0 = a.width, y0 = a.height, x1 = 0, y1 = 0;
+  for (let p = 0, q = 0; p < a.data.length; p += 3, q++) {
+    const d = Math.max(Math.abs(a.data[p] - b.data[p]), Math.abs(a.data[p + 1] - b.data[p + 1]), Math.abs(a.data[p + 2] - b.data[p + 2]));
+    if (!d) continue;
+    const x = q % a.width, y = (q - x) / a.width;
+    px++; most = Math.max(most, d); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1);
+  }
+  return { px, most, box: px ? [x0, y0, x1, y1] : null, shade: most <= 2 && px <= all * 0.001 };
+}
+
+/**
+ * The same instants shot twice, the second time in the opposite order. A film is a function of time, so the two
+ * have to be the same picture; an act that remembers what it drew before gives itself away here.
+ * → { of, same, shade: [...], unlike: [...] }: `same` instants came out identical; `shade` and `unlike` list the
+ * others as { t, px, most, box } (see compare()). Only `unlike` ones fail the check; a shade is said, not judged.
+ */
+export async function repeat(page, film, { count = 12 } = {}) {
+  const times = Array.from({ length: count }, (_, i) => film.duration * (i + 0.37) / count), order = times.map((_, i) => i);
+  const shoot = async order => { const out = []; for (const i of order) { await page.eval(`throughline.seek(${times[i]})`); out[i] = await page.shot(); } return out; };
+  const first = await shoot(order), second = await shoot(order.slice().reverse()), shade = [], unlike = [];
+  times.forEach((t, i) => {
+    if (first[i].equals(second[i])) return;
+    const { px, most, box, shade: faint } = compare(first[i], second[i]);
+    if (px) (faint ? shade : unlike).push({ t, px, most, box });
+  });
+  return { of: count, same: count - shade.length - unlike.length, shade, unlike };
+}

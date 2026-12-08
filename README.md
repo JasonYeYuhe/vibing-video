@@ -4,7 +4,7 @@
 
 这是 0.5 版：核心、七个演示特效、渲染器、检查器、可读性检查和五条样片。幕可以用三种东西来做：2D 画布、网页（HTML 和 CSS）、WebGL 的 3D 场景（可以直接写，也可以用 Three.js），三种可以在同一条片子里混用。线从一幕交给下一幕有七种走法。还没有声音（见「还没做的」）。
 
-想先看效果：打开 <https://jasonyeyuhe.github.io/vibing-video/>，或者在这个文件夹里运行 `node tools/serve.mjs`，打开它给出的地址。首页在浏览器里现场播放五条样片，每条都可以切换到它自己的幻灯片对照版。渲染好的视频在 [v0.5.2 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2)。
+想先看效果：打开 <https://jasonyeyuhe.github.io/vibing-video/>，或者在这个文件夹里运行 `node tools/serve.mjs`，打开它给出的地址。首页在浏览器里现场播放五条样片，每条都可以切换到它自己的幻灯片对照版。渲染好的视频在 [GitHub 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/latest)。
 
 English overview: [README.en.md](README.en.md)。给智能体的工作顺序在 [SKILL.md](SKILL.md)。
 
@@ -65,7 +65,7 @@ English overview: [README.en.md](README.en.md)。给智能体的工作顺序在 
 - 首页 `index.html`：五条样片在浏览器里现场播放。
 - `README.en.md`、`CHANGELOG.md`，以及 `.github/workflows/test.yml`（每次推送时在 macOS 上跑全部测试，结果在仓库的 Actions 页）。
 - 名字在公开之前查过（2026-12-08）：npm 上 `vibing-video` 没有被占用，GitHub 上当时没有同名的仓库。仓库在 <https://github.com/JasonYeYuhe/vibing-video>。`throughline` 在 npm 上是别人的包，所以引擎不单独发布。
-- 0.5.2 起发布在 npm 上（`npm install vibing-video`），样片页在 <https://jasonyeyuhe.github.io/vibing-video/>，五条渲染好的视频附在 [GitHub 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2)。
+- npm 上的包名是 `vibing-video`（`npm install vibing-video`），样片页在 <https://jasonyeyuhe.github.io/vibing-video/>，五条渲染好的视频附在 [GitHub 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/latest)。
 
 **审阅里没有做的。** 它的「接下来该做」里有六项：字幕和配音的时间轴；十几个通用的讲解类的幕；竖屏和方形的版式；从节拍点合成声音；更快的检查和渲染；幕的在线目录页。这一版都没有做。首页只放了样片，不是幕的目录。
 
@@ -85,7 +85,7 @@ English overview: [README.en.md](README.en.md)。给智能体的工作顺序在 
 
 改了五处：
 
-- **用正式版 Chrome 时，2D 画布不用显卡。** 工具启动它时加上 `--disable-accelerated-2d-canvas`，2D 画布和无头版一样用软件画。整个关掉显卡（`--disable-gpu`）也能消除差异，但本机全套测试跑了 25 分钟还没完（平时约 5 分钟），所以没有用。3D 的幕在正式版 Chrome 里仍然用显卡画。
+- **用正式版 Chrome 时，2D 画布不用显卡。** 工具启动它时加上 `--disable-accelerated-2d-canvas`，2D 画布和无头版一样用软件画。整个关掉显卡（`--disable-gpu`）也能消除差异，但本机全套测试跑了 25 分钟还没完（平时约 5 分钟），所以没有用。3D 的幕在正式版 Chrome 里仍然用显卡画（0.5.3 起也改成了软件，见下面「运行」一节的最后一段）。
 - **`repeat` 不一样时说清楚**：哪一刻、多少个像素不同、最多差多少、在哪个范围里。几百个像素差一个色阶是浏览器的事，一块东西换了位置是片子的事，以前这两种情况看不出区别。
 - **`repeat` 有了对照。** 它是五项检查里唯一没有被证明「看得见」的一项。现在测试里有一个记得自己被画过几次的幕（方块每画一次就往右挪一点），`repeat` 必须在 12 个时刻全部报出来，位置和大小都要对；按时间走的幕必须 12/12。
 - **`repeat` 容得下一两个色阶。** 同一时刻拍两次，如果不同的像素不到画面的 0.1 %、每个最多差 2/255，算作相同，但在报告里列出来（`a shade apart`）。片子记住了以前画的东西时，差的不是一两个色阶：测试里那个幕每个时刻有 198 到 2244 个像素不同，每个时刻都差到 215/255。上一条消除的是看到过的来源；这一条让同类的舍入差异不管来自哪里，都不会再让检查把一条好片子判成失败。
@@ -128,7 +128,7 @@ Gemini 的原话在 [docs/gemini-review-2026-12-07.md](docs/gemini-review-2026-1
 
 ## 样片
 
-五条样片都在 `films/` 里。渲染好的 1080p30 视频附在 [v0.5.2 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2)，也可以直接在[样片页](https://jasonyeyuhe.github.io/vibing-video/)上看；自己渲染每条一两分钟（`out/` 不进仓库）。
+五条样片都在 `films/` 里。渲染好的 1080p30 视频附在 [GitHub 的发布页](https://github.com/JasonYeYuhe/vibing-video/releases/latest)，也可以直接在[样片页](https://jasonyeyuhe.github.io/vibing-video/)上看；自己渲染每条一两分钟（`out/` 不进仓库）。
 
 `films/turns`，25.0 秒，1080p30。四处交接用了 0.5 版新增的四种方式：
 
@@ -230,7 +230,7 @@ node tools/serve.mjs          # http://localhost:4173/ 是首页，/films/three/
 
 检查比 0.4.1 慢了四到七成（demo 原来约 44 秒）：每条片子长了 1 秒，镜头快的那些帧现在也要逐块追到底。混合样片渲染慢，是因为 3D 在无头 Chrome 里是软件渲染的，网页幕每一帧也要整个重画。4K60 更慢：混合样片在 0.2 版试渲了跨过第一处交接的 0.5 秒，用了 72 秒，画面正确；demo 在 0.1 版试渲过 1 秒，约 29 秒。五条样片都没有完整渲过 4K60。
 
-工具启动 Chrome 时带了 `--enable-unsafe-swiftshader`，这是无头 Chrome 里开启 WebGL 的开关；用的是系统里装的正式版 Chrome 时还会带 `--disable-accelerated-2d-canvas`，让 2D 画布不用显卡（原因见「0.5.1」）。这些浏览器只打开本地的片子，不要拿它们去浏览网页。
+工具启动 Chrome 时带了 `--enable-unsafe-swiftshader`，这是无头 Chrome 里开启 WebGL 的开关；用的是系统里装的正式版 Chrome 时还会带 `--disable-accelerated-2d-canvas` 和 `--use-angle=swiftshader-webgl`，让 2D 画布和 3D 都和无头版一样用软件画，只有最后把各层叠起来还用显卡。原因：GitHub 的机器上（显卡是虚拟的）出过两次问题，一次是同一帧的字两次画得差一个色阶（见「0.5.1」），一次是页面拿不到 WebGL 上下文，3D 的幕画不出来。代价是 3D 慢一些：检查 three 从 54 秒变成 62 秒，mixed 从 60 秒变成 86 秒（本机实测）。这些浏览器只打开本地的片子，不要拿它们去浏览网页。
 
 ## 它怎么工作
 
@@ -512,7 +512,7 @@ docs/                      Gemini 4 Carbon 对 0.4 版的审阅意见，原文�
 - **没有变形类的交接。** 七种方式里五种是「新画面从某个范围里露出来」，两种是在看不出来的那一刻整屏换掉。一个形状变成另一个形状（除了线自己）、穿过一个物体之类的还没有。
 - **`trace` 的开口有接缝。** 新一幕沿路径展开时，开口的边缘就是接缝，形状跟着路径走。审阅里设想的是没有接缝的版本，没有做到。
 - **特效只有七个**，都是为样片写的。
-- **3D 在无头版 Chrome 里是软件渲染**，复杂的场景会慢。正式版 Chrome 里 3D 用显卡，2D 画布被工具改成了软件渲染（见「0.5.1」）。同一个浏览器里同一时刻应该每次画出同样的像素，`repeat` 每次都查（容许一两个色阶的舍入）；不同机器、不同 Chrome 之间是否也相同，没有比过。
+- **3D 是软件渲染**，复杂的场景会慢。无头版 Chrome 用不上显卡；正式版 Chrome 的 2D 画布和 3D 被工具改成了软件渲染（见「运行」一节最后一段）。同一个浏览器里同一时刻应该每次画出同样的像素，`repeat` 每次都查（容许一两个色阶的舍入）；不同机器、不同 Chrome 之间是否也相同，没有比过。
 - **网页的幕每一帧都整个重画。** Chrome 会缓存动画图层的画面并在相近的大小下复用，导致同一时刻的画面和之前看过哪些帧有关（实测有约一千个像素差几个色阶）。核心的做法是每一帧把网页幕从页面上取下再放回去，画面因此只取决于时间，代价是慢，而且幕里不能放 iframe。
 - **检查器不判断好不好看。** 节奏和审美仍然要人看。
 - **极快的细线仍会被模糊成几根。** 运动模糊每帧最多曝光 64 次。一条细线在快门打开的那半帧里移动超过约 190 像素时，相邻两次曝光之间有空隙。

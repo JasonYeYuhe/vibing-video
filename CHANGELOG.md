@@ -2,10 +2,19 @@
 
 What changed and why is told at length, in Chinese, in the sections of `README.md` named below.
 
+## 0.5.3 — 2026-12-08
+
+- **An installed Chrome draws WebGL in software too (`--use-angle=swiftshader-webgl`)**, on SwiftShader as the
+  headless shell does. The first run of 0.5.2 on GitHub's runner, whose graphics card is a virtual one, failed one
+  test because a page got no WebGL 2 context at all; the same test had passed on the run before. With 2-D canvases
+  already in software since 0.5.1, only putting the layers together is left to the card. It costs time in 3D films:
+  a check of `films/three` went from 54 s to 62 s here, `films/mixed` from 60 s to 86 s.
+- The READMEs link to the latest release for the rendered films.
+
 ## 0.5.2 — 2026-12-08
 
-Published: on npm as `vibing-video`, the sample films playing at https://jasonyeyuhe.github.io/vibing-video/, and the five rendered films
-attached to the [release on GitHub](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2).
+Published: the sample films playing at https://jasonyeyuhe.github.io/vibing-video/, and the five rendered films attached to
+the [release on GitHub](https://github.com/JasonYeYuhe/vibing-video/releases/tag/v0.5.2). The package was made ready for npm.
 
 - **Fixed: `vibing-video acts` with options looked in the wrong folder.** `vibing-video acts --out sheet.png` took
   the value of `--out` for a file named on the command line, so it did not fall back to the package's own acts, and

@@ -1,6 +1,6 @@
 {
   "name": "vibing-video",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Vibing Video: motion films in one take. Effects made of canvas, HTML, WebGL or Three.js share one contract, one thread is handed from each to the next (through an iris, a frame, a pan, a curtain, a trace, a pass, a flip, or a flood of its colour), and a checker measures whether anything jumps, pops or flickers.",
   "keywords": ["motion-graphics", "video", "animation", "one-take", "continuity", "canvas", "webgl", "threejs", "motion-blur", "headless-chrome", "agent-skill", "claude-skill"],
   "repository": { "type": "git", "url": "git+https://github.com/JasonYeYuhe/vibing-video.git" },

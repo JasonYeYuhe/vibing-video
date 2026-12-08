@@ -53,11 +53,12 @@ export async function launch({ width = 1920, height = 1080, scale = 1, tmp = tmp
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     '--allow-file-access-from-files',
     '--enable-unsafe-swiftshader',         // WebGL in software, for acts of kind 'gl'; these browsers only ever open local films
-    // An installed Chrome draws 2-D canvases on the graphics card, and on a busy machine the card did not round the
-    // edge of a letter the same way twice: the same instant came out 1/255 different in up to 174 pixels. Canvases
-    // drawn in software come out the same every time, as they always have in the headless shell. (Turning the card
-    // off altogether does that too, but made the tests several times slower; WebGL stays on the card.)
-    ...(chrome.shell ? [] : ['--disable-accelerated-2d-canvas']),
+    // An installed Chrome draws on the graphics card, as the headless shell cannot. On a busy machine that went wrong
+    // twice on GitHub's runner (a virtual card): a 2-D canvas rounded the edge of a letter 1/255 differently from one
+    // shot to the next, and a page could not get a WebGL context at all. So 2-D canvases and WebGL are drawn in
+    // software here too, on SwiftShader as in the shell; only putting the layers together stays on the card. (Turning
+    // the card off altogether made the tests several times slower.)
+    ...(chrome.shell ? [] : ['--disable-accelerated-2d-canvas', '--use-angle=swiftshader-webgl']),
     ...flags,
     'about:blank',
   ];

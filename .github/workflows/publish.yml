@@ -1,0 +1,39 @@
+name: publish
+
+# Publishes the package to npm when a tag like v0.6.1 is pushed.
+#
+# npm trusts this workflow by name (trusted publishing over OIDC): the package's settings on npmjs.com name
+# JasonYeYuhe / vibing-video / publish.yml, so no token is stored anywhere and no one-time password is asked for.
+# npm adds a provenance statement on its own, linking the published version to this commit and this run.
+# Renaming this file breaks that link until the setting on npmjs.com is changed to match.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  id-token: write     # the short-lived identity npm checks
+  contents: read
+
+jobs:
+  publish:
+    # the same machine as test.yml: the acts set type in macOS system fonts, and the tests were written against them
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # trusted publishing needs npm 11.5.1 or later; Node 24 brings one, this makes sure
+      - name: npm 11.5.1 or later
+        run: |
+          node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)" || npm install -g npm@11
+          npm --version
+      - name: the tag names the version in package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: command -v ffmpeg || brew install ffmpeg
+      # nothing is published unless every test passes on this commit
+      - run: node --test test/*.test.mjs
+      - run: npm publish

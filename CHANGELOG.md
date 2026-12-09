@@ -2,6 +2,16 @@
 
 What changed and why is told at length, in Chinese, in the sections of `README.md` named below.
 
+## 0.6.1 — 2026-12-09
+
+Nothing in the engine, the acts or the tools changed; this version is how the package now reaches npm.
+
+- **Published from GitHub, not from a laptop.** `.github/workflows/publish.yml` runs when a tag like `v0.6.1` is
+  pushed: it checks that the tag names the version in `package.json`, runs every test on macOS, and only then
+  publishes. npm trusts that one workflow by name (trusted publishing), so no token is kept anywhere and nobody has
+  to approve a one-time password; 0.6.0 took a fresh login and three approval links, two of which ran out while
+  waiting. Each version now carries a provenance statement linking it to the commit and the run that built it.
+
 ## 0.6.0 — 2026-12-09
 
 Sound and captions, and two holes in the checks closed (README: 「0.6：声音、字幕，以及读字的时候画面不动」).

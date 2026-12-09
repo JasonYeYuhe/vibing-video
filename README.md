@@ -566,7 +566,7 @@ test/                      检查算法、可读性规则、PNG、3D 矩阵的�
                            sound.html said.html impure.html steps.html 是 0.6 的配乐、字幕、纯度和渲染
 vendor/three/              Three.js 0.187.0，原样未改。来源和校验值见 vendor/README.md
 docs/                      Gemini 4 Carbon 对 0.4 版的审阅意见，原文未改
-.github/workflows/         在 macOS 上跑全部测试的流程
+.github/workflows/         test.yml 在 macOS 上跑全部测试；publish.yml 在推送 v* 标签时先跑全部测试，再发布到 npm
 ```
 
 ## 和两个参考项目的关系

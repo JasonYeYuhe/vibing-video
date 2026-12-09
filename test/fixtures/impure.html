@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: films that read something besides the time</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // ?case= picks one. Each but `clean` reads something besides the time, and the pure leg must say what and where.
+  //   clean       a seeded random layout and a clock-free drawing                           → pure
+  //   setup       a random layout drawn with Math.random() while the act is set up          → read while setting up
+  //   clock       a bar placed by Date.now() while drawing                                  → read while drawing
+  //   later       a square painted by a timer set while drawing                             → setTimeout while drawing
+  //   overlay     a badge laid over the film, outside every act, spinning by a CSS animation → an animation running by itself
+  //               (inside an act the film holds CSS animations and cancels transitions itself, so they cannot run off)
+  const CASE = new URLSearchParams(location.search).get('case') || 'clean';
+  const thread = () => ({ x: 300, y: 450, w: 16, h: 16 });
+
+  TL.act('plain', {
+    box: [1600, 900], bg: '#141414', thread,
+    setup(props, kit) {
+      const rnd = CASE === 'setup' ? Math.random : kit.rng(7);
+      return { dots: Array.from({ length: 12 }, () => [200 + 1200 * rnd(), 150 + 600 * rnd()]) };
+    },
+    draw(ctx, s, u) {
+      ctx.fillStyle = '#5a6375';
+      for (const [x, y] of s.dots) ctx.fillRect(x, y, 18, 18);
+      const x = CASE === 'clock' ? 200 + (Date.now() % 1000) : 200 + 200 * TL.clamp(u, 0, 2);
+      ctx.fillStyle = '#ebebeb'; ctx.fillRect(x, 700, 120, 20);
+      if (CASE === 'later') setTimeout(() => {}, 0);
+    },
+  });
+
+  const film = TL.film({ acts: [{ use: 'plain', dur: 2 }] });
+  TL.mount(film, document.getElementById('stage'));
+  if (CASE === 'overlay') {
+    const badge = document.body.appendChild(document.createElement('div'));
+    badge.className = 'badge';
+    badge.style.cssText = 'position:absolute;right:40px;top:40px;width:60px;height:60px;background:#ff5b2e;animation:spin 2s linear infinite';
+    document.head.appendChild(document.createElement('style')).textContent = '@keyframes spin { to { transform: rotate(360deg); } }';
+  }
+</script>

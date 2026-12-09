@@ -19,8 +19,9 @@ They play at <https://jasonyeyuhe.github.io/vibing-video/>, or from a clone:
 node tools/serve.mjs          # then open http://localhost:4173/
 ```
 
-`index.html` plays the five of them, each next to its own slideshow version (the control, see below). The rendered
-mp4s are attached to the [latest release](https://github.com/JasonYeYuhe/vibing-video/releases/latest).
+`index.html` plays the six of them, each next to its own slideshow version (the control, see below). The page is
+silent; the rendered mp4s, `films/sound` with its sound, are attached to the
+[latest release](https://github.com/JasonYeYuhe/vibing-video/releases/latest).
 
 ## Run it
 
@@ -49,6 +50,10 @@ node tools/check.mjs  films/turns/film.html --control # the same film as a slide
 node tools/read.mjs   films/turns/film.html           # can the words be read?
 node tools/render.mjs films/turns/film.html --out out/turns.mp4   # 1080p30 with motion blur (--final: 4K60)
 node tools/cues.mjs   films/turns/film.html           # the instants a sound could sit on
+node tools/mix.mjs    films/sound/film.html --out out/sound.wav           # mix the film's score, and say what is wrong with it
+node tools/render.mjs films/sound/film.html --sound --out out/sound.mp4   # render with the mix laid in
+node tools/music.mjs  films/sound/music/bed.m4a       # a song's tempo, beats and bar lines (--click to check by ear)
+node tools/sources.mjs films/sound/film.html          # every outside file the film uses, and its licence
 node --test test/*.test.mjs                           # the tests; most of the time goes to the ones that start Chrome
 ```
 
@@ -87,11 +92,23 @@ node --test test/*.test.mjs                           # the tests; most of the t
   switched on in a corner of every act. `--control` passes only when every swap is found twice and every mark is
   found. A checker that cannot fail the slideshow has no business passing the film.
 - **The renderer does real motion blur**: as many exposures per frame as the motion needs (up to 64), averaged in
-  linear light.
+  linear light. What an act declares to change in steps (a counter) is taken from one exposure, so it stays sharp.
+- **Sound hangs on the film's own events.** `cues()` lists them (a key typed, a landing, every handoff's leaving
+  and arriving); a film's `sound` puts files on them by kind, over music that can start on its own first bar line.
+  Change an act and the sound moves with it. `mix` measures what a laptop speaker hides: one sound repeated so fast
+  it turns into a pitch, a sound buried under the rest, the peak, loudness (BS.1770), and how far each handoff lands
+  from a bar line. With `tempo` on a film, acts and handoffs can be measured in bars and beats.
+- **Captions are part of the film.** SRT, WebVTT or a list; the core sets them above every act and can underline the
+  word being said. An act can end when a line ends (`through`). A `dub` (the same film in another voice or
+  language) warps the film so each line falls where the dub says it; the tools see the film as warped, so check,
+  read, mix and render need nothing new. `read` flags text that sits under a caption or under a zone a platform
+  will cover, and text that moves while it is being read.
 
 ## What it does not do
 
-No sound (there is a cue sheet, nothing is synthesised). The acts are laid out for 16:9. 2-D canvases and 3D are drawn in
+No library of sounds: the sample film's sounds are made from sine waves and noise, and sound you bring is yours to
+list in `sources.json`. The beat finder has only been tried on synthesised songs. The mix is not compressed or
+limited. The page plays silent; sound is in what `mix` and `render --sound` write. The acts are laid out for 16:9. 2-D canvases and 3D are drawn in
 software (an installed Chrome is told to, as the headless shell must), which makes heavy 3D scenes slow; a graphics
 card under load once drew the same instant two ways, and once gave a page no WebGL at all. System fonts, so type differs between machines;
 it has been run on one Mac. Seven demo acts, written for the sample films. The checker does not judge rhythm or

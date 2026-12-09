@@ -23,7 +23,7 @@ test('one version: the package, the engine and the command say the same', () => 
 test('the command: help lists every tool, a tool that does not exist is a usage error, and a tool is handed its arguments', () => {
   const help = run([]);
   assert.equal(help.status, 0);
-  for (const tool of ['new', 'acts', 'stills', 'check', 'read', 'render', 'cues', 'serve']) assert.match(help.stdout, new RegExp(`^  ${tool} `, 'm'));
+  for (const tool of ['new', 'acts', 'stills', 'check', 'read', 'render', 'cues', 'mix', 'music', 'sources', 'serve']) assert.match(help.stdout, new RegExp(`^  ${tool} `, 'm'));
   const wrong = run(['chekc']);
   assert.equal(wrong.status, 2);
   assert.match(wrong.stderr, /no tool called "chekc"/);

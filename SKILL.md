@@ -1,6 +1,6 @@
 ---
 name: vibing-video
-description: Make a short motion film (10–30 s) as one continuous take. Effects are interchangeable acts; one shape, the thread, is handed from each act to the next (through an iris, a frame, a pan, a curtain, a trace, a pass or a flip) and the camera rides on it. A checker measures whether anything jumps, pops or flickers, and a second tool whether the words can be read. Use for launch films, product teasers, feature intros, and for fixing a motion video that feels like a slideshow.
+description: Make a short motion film (10–30 s) as one continuous take, with sound and captions. Effects are interchangeable acts; one shape, the thread, is handed from each act to the next (through an iris, a frame, a pan, a curtain, a trace, a pass or a flip) and the camera rides on it. Sounds hang on the film's own events and acts can be measured in bars. A checker measures whether anything jumps, pops or flickers, a second tool whether the words can be read, a third whether every sound can be heard. Use for launch films, product teasers, feature intros, and for fixing a motion video that feels like a slideshow.
 license: MIT
 ---
 
@@ -124,6 +124,9 @@ node tools/check.mjs  film.html --control       # the slideshow version of the s
 node tools/read.mjs   film.html                 # every line of text: its size, how long it can be read, its contrast
 node tools/render.mjs film.html --out draft.mp4 # 1080p30 with motion blur
 node tools/cues.mjs   film.html                 # the instants a sound could sit on, with frame numbers
+node tools/mix.mjs    film.html --out mix.wav   # mix the film's score and say what is wrong with it
+node tools/render.mjs film.html --sound --out draft.mp4   # with the mix laid in
+node tools/sources.mjs film.html                # every outside file, its source and licence
 ```
 
 Read the handoff sheet yourself: in each row, can you see where the new act comes from? Run `--control` once for
@@ -136,8 +139,10 @@ sides (`stills --times`). Fix the act so the thing arrives instead of appearing.
 discrete by nature; do not use it to quiet the checker (it says so when the boxes cover more than a tenth of the
 picture).
 
-`read` lists every line of text in the film and flags three things: `brief` (on screen for less time than it takes
-to read), `faint` (contrast under 3) and `cut off` (partly out of the frame outside a handoff). Fix what it flags
+`read` lists every line of text in the film and flags five things: `brief` (on screen for less time than it takes
+to read), `moving` (never still for as long as it takes to read), `faint` (contrast under 3), `cut off` (partly out
+of the frame outside a handoff) and `covered` (under a caption, or under a zone a platform will lay its buttons
+over: put those on the film as `covered`, or pass `--cover`). Fix what it flags
 unless the line is meant to go unread, like a placeholder that is typed over; then leave the flag standing and say
 so. It never fails a film unless asked to (`--strict`).
 
@@ -145,13 +150,27 @@ A film may hold any number of WebGL acts. Only a few have a context at a time (s
 it), so an act's `setup` runs again when it comes back on show: one more reason for `setup` to be pure. Whatever
 must be let go before its context is (a renderer) is registered with `info.release(fn)`; `threeStage` does that.
 
+**Sound.** If the film has music, map it first (`tools/music.mjs song.m4a --out song.map.json`) and read its
+warnings; give the film the song's `tempo` and measure acts and handoffs in bars and beats, so that landings fall on
+bar lines. Hang sounds on cues by kind in the film's `sound`, never on times. Then run `mix` and fix what it names:
+`lockstep` (spread the hits or give the rule a `min`), `buried` (raise that sound or lower what is under it), a
+peak that keeps the loudness target out of reach (it names the second and the sound). Every file the film plays must
+be in `sources.json` with its licence; `sources --strict` fails otherwise. Never download a sound, a song or a font
+without asking the user, and say where it came from.
+
+**Captions.** Put the lines on the film as `captions` (SRT or WebVTT); let acts that wait on a line end `through` it.
+For another language, give the new track as `dub` instead of writing a second film. Then `read` the film once more:
+captions are a class of their own and are held to the same rules.
+
 Render `--final` (4K, 60 fps) only after the user has accepted the draft. It is roughly an order of magnitude
 slower per second of film.
 
 ## 6 · Say what was and was not verified
 
 `check` answers: does anything jump, is any part of the picture switched at once, does anything flicker, is the
-thread always there, is a frame the same when it is drawn again. `read` answers whether the words are big enough,
+thread always there, is a frame the same when it is drawn again, does the picture depend on anything but the time.
+`mix` answers whether every sound can be heard as itself and how loud the whole is; it does not judge whether the
+sounds suit the film. `read` answers whether the words are big enough,
 there long enough and dark enough. Neither judges rhythm, taste, or whether the film says anything.
 
 Where `check` stops seeing: under a fast camera it first redraws the pictures as one camera saw them, and it gives
@@ -164,7 +183,8 @@ show the user the draft for everything else.
 
 ## Not there yet
 
-No sound: `cues` gives the list a sound designer or a later tool would need, nothing is synthesised. No captions
-or voice-over timing. The acts on the shelf are laid out for 16:9. System fonts. Three.js is wired up (core only:
+No library of sounds; the sample film's are synthesised. The beat finder has been tried on synthesised songs only.
+The mix is not compressed or limited. Captions are horizontal, one or two lines. The acts on the shelf are laid
+out for 16:9. System fonts. Three.js is wired up (core only:
 no loaders, no post-processing); p5 and Remotion are not. The thread is always drawn above an act, so a 3-D scene
 cannot hide it. No morph between two shapes other than the thread's own.

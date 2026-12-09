@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: a counter that steps while the picture moves</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // A number that changes three times a frame, in a box the act declares as stepping, while the thread swings fast
+  // enough for every frame to be blurred. ?case=plain declares nothing: the renderer has no reason to keep it sharp.
+  // ?case=sliding moves the number and its box across the act: a box that moves is not kept sharp.
+  const CASE = new URLSearchParams(location.search).get('case') || 'steps';
+  const slide = u => (CASE === 'sliding' ? 3000 * (u - 0.5) : 0);
+  TL.act('count', {
+    box: [1600, 900], bg: '#101418',
+    thread: (s, u) => ({ x: 800 + 600 * Math.sin(u * 6), y: 720, w: 24, h: 24 }),
+    steps: CASE === 'plain' ? undefined : (s, u) => [{ x: 260 + slide(u), y: 120, w: 700, h: 240 }],
+    draw(ctx, s, u) {
+      ctx.fillStyle = '#f4f4f4'; ctx.font = '700 180px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(String(Math.floor(Math.max(0, u) * 90)).padStart(4, '0'), 300 + slide(u), 320);
+    },
+  });
+  TL.mount(TL.film({ width: 1280, height: 720, fps: 30, acts: [{ use: 'count', dur: 2 }] }), document.getElementById('stage'));
+</script>

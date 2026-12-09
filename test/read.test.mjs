@@ -202,6 +202,25 @@ test('brief: on screen for less time than it takes to read; a ticker is not aske
   assert.deepEqual(judge(held('4821', 30, 36, { ticker: true }), FILM).flags, []);
 });
 
+test('moving: a line must be held still for as long as it takes to read; a line typed from where it starts is still while it grows, a centred one is not', () => {
+  const drift = watch(Array.from({ length: 30 }, (_, i) => [line('Blink', { x: 100 + 0.2 * i })]));              // a fifth of a pixel a frame, all along
+  assert.ok(about(drift[0].readable, 1) && about(drift[0].held, 1 / 30));
+  assert.deepEqual(drift[0].flags, ['moving']);
+  const settles = watch(Array.from({ length: 32 }, (_, i) => [line('Blink', { x: 100 + 5 * Math.min(i, 10) })]));  // slides in, then 21 frames at rest: 0.7 s
+  assert.ok(about(settles[0].held, 22 / 30));
+  assert.deepEqual(settles[0].flags, []);
+  // typed, then held for 18 frames: from the left edge the written letters never move; centred, they shift with each new one
+  const typed = (box, tail) => watch([[], ...['T', 'Ty', 'Typ', 'Type', 'Typed'].map(s => [line(s, { box: box(s) })]), ...Array(tail).fill([line('Typed', { box: box('Typed') })])]);
+  const left = typed(s => [100, 200, 100 + 40 * s.length, 290], 18), centred = typed(s => [640 - 20 * s.length, 200, 640 + 20 * s.length, 290], 18);
+  assert.ok(about(left[0].readable, 0.7) && about(left[0].held, 0.7));
+  assert.deepEqual(left[0].flags, []);
+  assert.ok(about(centred[0].held, 19 / 30));
+  assert.deepEqual(centred[0].flags, ['moving']);
+  // a ticker is not asked, and a line too brief to read is brief, not moving as well
+  assert.deepEqual(watch(Array.from({ length: 30 }, (_, i) => [line(String(1000 + i * 37), { x: 100 + i })]))[0].flags, []);
+  assert.deepEqual(watch(Array.from({ length: 6 }, (_, i) => [line('Blink', { x: 100 + i })]))[0].flags, ['brief']);
+});
+
 test('in a handoff the arriving act counts from the middle on, the leaving act up to the middle', () => {
   const leaving = judge(held('Goodbye', 0, 90, { act: 0 }), FILM), arriving = judge(held('Hello', 60, 150, { act: 1 }), FILM);
   assert.ok(about(leaving.onScreen, 3) && about(leaving.readable, 2.5 + 1 / 30));      // frames 0 … 75: the one on the middle counts for both
@@ -237,16 +256,16 @@ test('cut off: partly out of the frame for 0.3 s outside handoffs — not when i
 });
 
 test('the table: a row for every headline and body line, the fine print counted, and what could not be judged said', () => {
-  const row = o => ({ t: 0, act: 'words', class: 'headline', px: 77.76, readable: 2, needs: 0.7, contrast: 16.2, flags: [], text: 'Read me', ticker: false, forms: 1, ...o });
+  const row = o => ({ t: 0, act: 'words', class: 'headline', px: 77.76, readable: 2, held: 2, needs: 0.7, contrast: 16.2, flags: [], text: 'Read me', ticker: false, forms: 1, ...o });
   const out = table({ duration: 3, height: 720, finePrint: 2, unseen: ['field'], lines: [
-    row({ readable: 0.2, contrast: null, flags: ['brief'], text: 'A line of text that is a good deal longer than forty characters' }),
+    row({ readable: 0.2, held: 0.2, contrast: null, flags: ['brief'], text: 'A line of text that is a good deal longer than forty characters' }),
     row({ t: 1.5, class: 'body', px: 19.44, contrast: 2.51, flags: ['faint', 'cut off'], ticker: true, forms: 60, text: '1234' }),
     row({ class: 'fine', text: 'axis' }), row({ class: 'fine', text: 'label' }),
   ] }).split('\n');
   assert.equal(out.length, 6);
-  assert.match(out[0], /^ +s +act +class +px +readable +needs +contrast +flags +text$/);
-  assert.match(out[1], /^ +0\.00 +words +headline +78 +0\.20 +0\.70 +\? +brief +A line of text that is a good deal long…$/);          // forty characters, the last of them the mark
-  assert.match(out[2], /^ +1\.50 +words +body +19 +2\.00 +– +2\.5 +faint, cut off +1234 +\(ticker, 60 values\)$/);
+  assert.match(out[0], /^ +s +act +class +px +readable +held +needs +contrast +flags +text$/);
+  assert.match(out[1], /^ +0\.00 +words +headline +78 +0\.20 +0\.20 +0\.70 +\? +brief +A line of text that is a good deal long…$/);          // forty characters, the last of them the mark
+  assert.match(out[2], /^ +1\.50 +words +body +19 +2\.00 +2\.00 +– +2\.5 +faint, cut off +1234 +\(ticker, 60 values\)$/);
   assert.equal(out[3], '');
   assert.equal(out[4], '2 fine-print lines (under 14 px on screen; counted, not judged)');
   assert.equal(out[5], '2 lines to read in 3.0 s: 2 flagged (1 brief, 1 cut off, 1 faint) · contrast unknown for 1 · text inside WebGL acts (field) is not seen');
@@ -312,6 +331,14 @@ test('in a real film: a line typed letter by letter is one line and is not brief
   assert.deepEqual(l.flags, []);
 });
 
+test('in a real film: a headline that drifts a third of a pixel a frame is never still, so it is moving', { skip: noChrome }, async () => {
+  const [l, ...rest] = judged(await see('drift'));
+  assert.equal(rest.length, 0);
+  assert.equal(l.text, 'Drifting');
+  assert.ok(l.readable > 2.9 && l.held < 0.1, `readable ${l.readable}, held ${l.held}`);
+  assert.deepEqual(l.flags, ['moving']);
+});
+
 test('in a real film: a number that changes every frame is a ticker and is not called brief', { skip: noChrome }, async () => {
   const [l, ...rest] = judged(await see('ticker'));
   assert.equal(rest.length, 0);
@@ -343,8 +370,8 @@ test('the command: a table, a JSON report with the fine print in it, and exit 1 
   try {
     const ok = spawnSync(process.execPath, [tool, fixture, '--strict', '--json', join(dir, 'ok.json')], { encoding: 'utf8' });
     assert.equal(ok.status, 0, ok.stderr);
-    assert.match(ok.stdout, /^ +s +act +class +px +readable +needs +contrast +flags +text\n/);
-    assert.match(ok.stdout, /words +headline +78 +2\.\d\d +0\.76 +16\.\d +Read me\n/);
+    assert.match(ok.stdout, /^ +s +act +class +px +readable +held +needs +contrast +flags +text\n/);
+    assert.match(ok.stdout, /words +headline +78 +2\.\d\d +2\.\d\d +0\.76 +16\.\d +Read me\n/);
     assert.match(ok.stdout, /\n1 fine-print line \(under 14 px on screen; counted, not judged\)\n2 lines to read in 5\.6 s: all of them can be read\n/);
     const report = JSON.parse(readFileSync(join(dir, 'ok.json'), 'utf8'));
     assert.deepEqual(report.lines.map(l => l.class).sort(), ['body', 'fine', 'headline']);

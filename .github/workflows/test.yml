@@ -16,5 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # the sound tests (mix, music, render --sound) skip without ffmpeg; install it if the image has none
+      - run: command -v ffmpeg || brew install ffmpeg
+      - run: ffmpeg -hide_banner -version | head -1
       # Node 22 is the oldest the README promises, so that is what runs here
       - run: node --test test/*.test.mjs

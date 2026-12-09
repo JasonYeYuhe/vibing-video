@@ -18,6 +18,13 @@ export function args(argv = process.argv.slice(2)) {
   return out;
 }
 
+/** 'film.html?case=a' → { file: 'film.html', query: { case: 'a' } }, so any tool can be given a film with its query. */
+export function split(path) {
+  if (existsSync(resolve(path)) || !path.includes('?')) return { file: path, query: {} };
+  const q = path.indexOf('?');
+  return { file: path.slice(0, q), query: Object.fromEntries(new URLSearchParams(path.slice(q + 1))) };
+}
+
 /** file path (+ query) → file:// URL */
 export function filmUrl(path, query = {}) {
   const file = resolve(path);
@@ -28,25 +35,27 @@ export function filmUrl(path, query = {}) {
 }
 
 /**
- * Open a film in a fresh browser and wait until it is ready.
+ * Open a film in a fresh browser and wait until it is ready. `before`: a script to run in the page ahead of its own.
  * → { browser, page, film } where film = { duration, fps, width, height, acts, handoffs, slides, planted }.
  */
-export async function open(path, { query = {}, scale = 1, tmp } = {}) {
+export async function open(path, { query = {}, scale = 1, tmp, before } = {}) {
+  const given = split(path);
+  path = given.file; query = { ...given.query, ...query };
   // the film decides its own size, so look first, then size the viewport to match
   const browser = await launch({ scale, tmp });
   try {
-    let page = await browser.page(filmUrl(path, query));
+    let page = await browser.page(filmUrl(path, query), { before });
     const probe = () => page.eval(`(async () => {
       if (!window.throughline) return null;
       await throughline.ready;
-      const { duration, fps, width, height, acts, handoffs, slides, version, planted } = throughline;
-      return { duration, fps, width, height, acts, handoffs, slides, version, planted: planted || [] };
+      const { duration, fps, width, height, acts, handoffs, slides, version, planted, captions, covered } = throughline;
+      return { duration, fps, width, height, acts, handoffs, slides, version, planted: planted || [], captions: captions || null, covered: covered || [] };
     })()`);
     let film = await probe();
     if (!film) throw new Error(`${path} did not publish window.throughline${page.errors.length ? ':\n  ' + page.errors.join('\n  ') : ' (is TL.mount called?)'}`);
     if (film.width !== 1920 || film.height !== 1080) {
       await page.close();
-      page = await browser.page(filmUrl(path, query), { width: film.width, height: film.height, scale });
+      page = await browser.page(filmUrl(path, query), { width: film.width, height: film.height, scale, before });
       film = await probe();
     }
     if (page.errors.length) throw new Error(`${path} reported errors:\n  ${page.errors.join('\n  ')}`);

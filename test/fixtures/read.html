@@ -34,6 +34,7 @@
         const n = Math.min(9, Math.floor((u - 0.185) / 0.1));
         if (n > 0) ctx.fillText('Typed out'.slice(0, n), X, BASE);
       }
+      if (CASE === 'drift') ctx.fillText('Drifting', X + 10 * Math.max(u, 0), BASE);                  // 10 units a second: 0.36 px a frame on screen
       if (CASE === 'ticker') ctx.fillText(String(Math.round(Math.max(u, 0) * 1000)).padStart(4, '0'), X, BASE);   // another number every frame
       if (CASE === 'glyphs') {                                                                       // each letter its own call, rising into place
         for (let i = 0; i < s.word.length; i++) {

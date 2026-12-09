@@ -86,6 +86,8 @@
 <script>
   // The films, as they are in films/<id>/film.html. `acts` alternates an act with the way into the next one.
   const FILMS = [
+    { id: 'sound', name: '配乐和字幕', what: '0.6 版：每幕六拍、每次交接两拍，线都落在小节线上。声音挂在片子自己的提示点上，改了幕长会跟着走；字幕由核心排在下方；换成英文配音（?lang=en）时整条片子按它变速。这里播放是无声的，有声的版本在发布页的视频里。音乐和音效都是用正弦波和噪声现做的。',
+      acts: ['输入框', '展开 iris', '地球航线', '展开 iris', 'K 线图', '展开 iris', '字标'] },
     { id: 'turns', name: '四种新走法', what: '0.5 版新增的四种交接各用一次：在原地拉开、翻到背面、沿着线飞过的路径展开、迎面掠过镜头。',
       acts: ['输入框', '拉开 curtain', '设置面板|网页', '翻面 flip', '柱阵|WebGL', '留痕 trace', 'K 线图', '掠过 pass', '字标'] },
     { id: 'styles', name: '横移、铺色、开窗', what: '三处交接用三种方式，各有各的理由：卡片就在旁边，所以横移；换话题最大的一处铺满线的颜色；最后一根蜡烛本来就是一扇门。',

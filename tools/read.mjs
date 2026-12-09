@@ -4,6 +4,7 @@
 //   node tools/read.mjs films/demo/film.html
 //   node tools/read.mjs films/demo/film.html --json out/demo.read.json     every line, fine print included
 //   options: --strict (exit 1 when any line is flagged; otherwise 0)   --json alone prints the report instead of the table
+//            --cover x0,y0,x1,y1[;…]  parts of the frame (0…1) something will lie over, besides those the film names
 //
 // The film is watched from outside, frame by frame. In the page, fillText and strokeText are wrapped so that every
 // piece of text a 2-D act draws during a seek is noted with its font, colour and place; after each seek the text
@@ -12,16 +13,26 @@
 // one line, whose text is its longest form; a line whose text keeps being replaced in place is a ticker.
 //
 // Lines are sorted by their size on screen against the height of the frame: an em of 3 % or more is a headline,
-// 2 % or more is body, anything smaller is fine print (axis labels, captions — counted, never judged).
-// Headlines and body are asked three things:
+// 2 % or more is body, anything smaller is fine print (axis labels, small print — counted, never judged). The film's
+// own captions (`captions` in TL.film) are a class of their own and are judged like body text.
+// Headlines, body and captions are asked five things:
 //   brief     can it be read for less than 0.4 s + 0.06 s a character (0.17 s for a Chinese, Japanese or Korean one)?
 //             Readable: all of it written, at half its strength or more, and inside the frame. In a handoff a line
 //             of the arriving act counts from the middle of the handoff on, one of the leaving act up to the middle.
 //             A line that is typed out is read while it is typed: its time counts from when half of it is written.
 //             A ticker is not asked: nobody is meant to read every value.
+//   moving    is it held still, while it can be read, for as long as it takes to read? Still: no edge of its box moves
+//             more than 0.05 px from one frame to the next. A line read while it drifts, creeps or breathes shimmers as
+//             its edges cross pixels; one dragged along with the camera can be followed but not read. While a line is
+//             being typed (until a quarter second after its last letter) its far end grows and a new letter may still be
+//             settling, so then only its near edge and its top are compared: what is written must stay where it is
+//             (a centred line that shifts with every letter does not). A ticker is not asked.
 //   cut off   outside handoffs, is its box partly out of the frame (over 5 % of its width or height) for 0.3 s or more?
 //   faint     is the contrast (WCAG) between its colour and the ground behind it under 3? The ground is the median
 //             colour of a thin ring around the line's box, in one screenshot from the middle of its readable time.
+//   covered   is a tenth or more of it under something that will lie over the film, for 0.3 s or more of the time it can
+//             be read? What lies over it: the film's captions while one is shown (also when the platform is to show them:
+//             `show: false`), whatever the film names in `covered`, and --cover. Captions themselves are not asked.
 //
 // What is approximate:
 //   · Only text that is text is seen: fillText / strokeText on a canvas in the page, and text nodes. Text in a WebGL
@@ -56,6 +67,8 @@ export const RULES = {
   unseen: 0.05,                               // below this opacity a piece of text is not there at all
   edge: 0.05, cut: 0.3,                       // more than this part of a box outside the frame, for this long
   contrast: 3,
+  still: 0.05,                                // px a box edge may move between frames and still be at rest
+  cover: 0.1,                                 // this part of a line's box under a covered part of the frame
 };
 
 // ───────────────────────────────────────────────────────────── arithmetic (no browser)
@@ -288,22 +301,41 @@ export function judge(line, film) {
   const whole = bare(text).length, calm = at.filter(s => hand(time(s)) < 0);
   // written piece by piece (four lengths or more): the reader follows the writing, so half of it is enough to start the clock
   const typed = !line.ticker && new Set(at.map(s => bare(s.text).length)).size >= 4, enough = typed ? whole / 2 : whole;
-  const em = median((calm.length ? calm : at).map(s => s.em));
-  const cls = em >= RULES.headline * H - 1e-6 ? 'headline' : em >= RULES.body * H - 1e-6 ? 'body' : 'fine';
+  const em = median((calm.length ? calm : at).map(s => s.em)), caption = line.act === -1;      // -1: the film's own captions
+  const cls = caption ? 'caption' : em >= RULES.headline * H - 1e-6 ? 'headline' : em >= RULES.body * H - 1e-6 ? 'body' : 'fine';
   const good = at.filter(s => (line.ticker || bare(s.text).length >= enough) && s.alpha >= RULES.strength * peak - 1e-9 && edge(s.box, W, H).off <= RULES.edge && counts(s));
   const cut = calm.filter(s => { const e = edge(s.box, W, H); return e.off > RULES.edge && !e.gone; }).length / fps;
   // where to look at it for its ground: the middle of the time it can be read, outside a handoff if there is such a time
   const quiet = good.filter(s => hand(time(s)) < 0), pick = quiet.length ? quiet : good.length ? good : at, look = pick[(pick.length - 1) >> 1];
   const clock = t => { const j = hand(t); return j >= 0 ? (t < (hands[j].t0 + hands[j].t1) / 2 ? j : j + 1) : Math.max(0, (film.acts || []).findLastIndex(a => t >= a.t0)); };
   const act = line.act ?? clock(time(at[0])), readable = good.length / fps, need = needs(text), flags = [];
+  // the longest run of readable frames in which what is written stays where it is
+  let held = good.length ? 1 : 0, grew = -Infinity;
+  for (let i = 1, run = 1; i < good.length; i++) {
+    const p = good[i - 1], q = good[i];
+    if (bare(q.text).length > bare(p.text).length) grew = q.f;
+    const edges = (q.f - grew) / fps <= 0.25 ? [0, 1] : [0, 1, 2, 3];     // still being typed: only the near edge and the top
+    const still = q.f === p.f + 1 && edges.every(k => Math.abs(q.box[k] - p.box[k]) <= RULES.still);
+    run = still ? run + 1 : 1; held = Math.max(held, run);
+  }
+  held /= fps;
   if (cls !== 'fine') {
     if (!line.ticker && readable < need - 1e-9) flags.push('brief');
+    if (!line.ticker && readable >= need - 1e-9 && held < need - 1e-9) flags.push('moving');
     if (cut >= RULES.cut - 1e-9) flags.push('cut off');
   }
+  // under something that will lie over the film, while it can be read
+  const share = (b, z) => {
+    const w = Math.min(b[2], z[2]) - Math.max(b[0], z[0]), h = Math.min(b[3], z[3]) - Math.max(b[1], z[1]);
+    return w > 0 && h > 0 ? (w * h) / Math.max(1e-9, (b[2] - b[0]) * (b[3] - b[1])) : 0;
+  };
+  const under = caption || cls === 'fine' ? [] : (film.covered || []).filter(z => good.filter(s => share(s.box, z.box) >= RULES.cover
+    && (!z.when || z.when.some(([a, b]) => time(s) >= a && time(s) < b))).length / fps >= RULES.cut - 1e-9).map(z => z.name);
+  if (under.length) flags.push('covered');
   return {
-    t: time(at[0]), until: (at[at.length - 1].f + 1) / fps, act: film.acts?.[act]?.name ?? String(act), actIndex: act, src: line.src,
+    t: time(at[0]), until: (at[at.length - 1].f + 1) / fps, act: caption ? 'captions' : film.acts?.[act]?.name ?? String(act), actIndex: act, src: line.src,
     class: cls, ticker: line.ticker, typed, forms: line.forms, text, px: em, font: line.font, color: look.rgb ? hex(look.rgb) : null, opacity: peak,
-    onScreen: at.length / fps, readable, needs: need, cut, contrast: null, ground: null, flags,
+    onScreen: at.length / fps, readable, needs: need, held, cut, under, contrast: null, ground: null, flags,
     look: { t: time(look), box: look.box, rgb: look.rgb },
   };
 }
@@ -346,7 +378,8 @@ function instrument(W, nActs) {
     const stage = document.querySelector('.tl-stage'), root = stage || document.body, sr = root.getBoundingClientRect();
     const k = stage && sr.width ? sr.width / W : 1, ox = stage ? sr.left : 0, oy = stage ? sr.top : 0;
     // whose text: the stage holds one layer for each act, in order, and the thread's canvas on top
-    const layers = stage && stage.children.length === nActs + 1 ? [...stage.children] : null;
+    const kids = stage ? [...stage.children].filter(c => !c.classList.contains('tl-captions')) : [];
+    const layers = kids.length === nActs + 1 ? kids : null;
     const actOf = node => {
       if (!layers) return null;
       let p = node;
@@ -385,7 +418,7 @@ function instrument(W, nActs) {
         s = null;
         if (cv.isConnected && root.contains(cv) && cv.width && cv.height && getComputedStyle(cv).visibility === 'visible') {
           const r = cv.getBoundingClientRect();
-          s = { id: sheets.size, act: actOf(cv), sx: r.width / cv.width / k, sy: r.height / cv.height / k, tx: (r.left - ox) / k, ty: (r.top - oy) / k, alpha: opacityOf(cv) };
+          s = { id: sheets.size, act: cv.classList.contains('tl-captions') ? -1 : actOf(cv), sx: r.width / cv.width / k, sy: r.height / cv.height / k, tx: (r.left - ox) / k, ty: (r.top - oy) / k, alpha: opacityOf(cv) };
         }
         sheets.set(cv, s);
       }
@@ -445,7 +478,7 @@ function instrument(W, nActs) {
  * → { film, duration, fps, width, height, rules, lines: [...], finePrint, flagged, unseen: [names of WebGL acts] }
  * The path may carry a query (film.html?mode=slides).
  */
-export async function read(path, { query = {}, tmp, progress } = {}) {
+export async function read(path, { query = {}, tmp, progress, cover = [] } = {}) {
   let file = path;
   if (!existsSync(resolve(file)) && file.includes('?')) {
     const q = file.indexOf('?');
@@ -453,6 +486,7 @@ export async function read(path, { query = {}, tmp, progress } = {}) {
     file = file.slice(0, q);
   }
   const { browser, page, film } = await open(file, { query, tmp });
+  film.covered = [...film.covered, ...cover.map((b, i) => ({ name: `cover ${i + 1}`, box: [b[0] * film.width, b[1] * film.height, b[2] * film.width, b[3] * film.height] }))];
   try {
     await page.eval(`(${instrument})(${film.width}, ${film.acts.length})`);
     const n = Math.max(1, Math.round(film.duration * film.fps)), frames = [], moved = [];
@@ -485,7 +519,7 @@ export async function read(path, { query = {}, tmp, progress } = {}) {
     }
     for (const l of lines) { l.box = l.look.box.map(v => +v.toFixed(1)); l.lookedAt = l.look.t; delete l.look; }
     return {
-      film: path, duration: film.duration, fps: film.fps, width: film.width, height: film.height, rules: RULES,
+      film: path, duration: film.duration, fps: film.fps, width: film.width, height: film.height, rules: RULES, covered: film.covered,
       lines, finePrint: lines.filter(l => l.class === 'fine').length, flagged: lines.filter(l => l.flags.length).length,
       unseen: film.acts.filter(a => a.kind === 'gl').map(a => a.name), errors: page.errors,
     };
@@ -497,12 +531,12 @@ export function table(report) {
   const rows = report.lines.filter(l => l.class !== 'fine'), short = s => { const c = [...s]; return c.length > 40 ? c.slice(0, 39).join('') + '…' : s; };
   const wa = Math.max(3, ...rows.map(l => l.act.length)), wf = Math.max(5, ...rows.map(l => l.flags.join(', ').length));
   // "readable" is the time that is judged (see brief, above); how long a line is there at all is onScreen in the JSON
-  const out = rows.length ? [`${'s'.padStart(7)}  ${'act'.padEnd(wa)}  ${'class'.padEnd(8)}  ${'px'.padStart(4)}  ${'readable'.padStart(8)}  ${'needs'.padStart(6)}  ${'contrast'.padStart(8)}  ${'flags'.padEnd(wf)}  text`] : [];
+  const out = rows.length ? [`${'s'.padStart(7)}  ${'act'.padEnd(wa)}  ${'class'.padEnd(8)}  ${'px'.padStart(4)}  ${'readable'.padStart(8)}  ${'held'.padStart(5)}  ${'needs'.padStart(6)}  ${'contrast'.padStart(8)}  ${'flags'.padEnd(wf)}  text`] : [];
   for (const l of rows) {
-    out.push(`${fmt(l.t).padStart(7)}  ${l.act.padEnd(wa)}  ${l.class.padEnd(8)}  ${String(Math.round(l.px)).padStart(4)}  ${fmt(l.readable).padStart(8)}  ${(l.ticker ? '–' : fmt(l.needs)).padStart(6)}  ${(l.contrast === null ? '?' : fmt(l.contrast, 1)).padStart(8)}  ${l.flags.join(', ').padEnd(wf)}  ${short(l.text)}${l.ticker ? `  (ticker, ${l.forms} values)` : ''}`);
+    out.push(`${fmt(l.t).padStart(7)}  ${l.act.padEnd(wa)}  ${l.class.padEnd(8)}  ${String(Math.round(l.px)).padStart(4)}  ${fmt(l.readable).padStart(8)}  ${fmt(l.held).padStart(5)}  ${(l.ticker ? '–' : fmt(l.needs)).padStart(6)}  ${(l.contrast === null ? '?' : fmt(l.contrast, 1)).padStart(8)}  ${l.flags.join(', ').padEnd(wf)}  ${short(l.text)}${l.ticker ? `  (ticker, ${l.forms} values)` : ''}`);
   }
   const count = f => rows.filter(l => l.flags.includes(f)).length, bad = rows.filter(l => l.flags.length).length;
-  const why = ['brief', 'cut off', 'faint'].filter(count).map(f => `${count(f)} ${f}`).join(', '), blind = rows.filter(l => l.contrast === null).length;
+  const why = ['brief', 'moving', 'cut off', 'faint', 'covered'].filter(count).map(f => `${count(f)} ${f}`).join(', '), blind = rows.filter(l => l.contrast === null).length;
   if (rows.length) out.push('');
   out.push(`${report.finePrint} fine-print ${report.finePrint === 1 ? 'line' : 'lines'} (under ${Math.round(RULES.body * report.height)} px on screen; counted, not judged)`);
   out.push((rows.length ? `${rows.length} ${rows.length === 1 ? 'line' : 'lines'} to read in ${fmt(report.duration, 1)} s: ${bad ? `${bad} flagged (${why})` : 'all of them can be read'}` : `No headline or body text in ${fmt(report.duration, 1)} s`)
@@ -515,9 +549,10 @@ export function table(report) {
 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(resolve(process.argv[1])) === fileURLToPath(import.meta.url)) {
   const a = args(), film = a._[0] || (typeof a.strict === 'string' ? a.strict : undefined);      // "--strict film.html" reads as a value
-  if (!film) { console.error('usage: node tools/read.mjs <film.html> [--json report.json] [--strict] [--tmp dir]'); process.exit(2); }
+  if (!film) { console.error('usage: node tools/read.mjs <film.html> [--json report.json] [--strict] [--cover x0,y0,x1,y1] [--tmp dir]'); process.exit(2); }
   const tty = process.stdout.isTTY && a.json !== true;
-  const report = await read(film, { tmp: a.tmp, progress: (i, n) => { if (tty && i % 30 === 0) process.stdout.write(`\r  reading frames ${i}/${n}`); } });
+  const cover = typeof a.cover === 'string' ? a.cover.split(';').map(b => b.split(',').map(Number)).filter(b => b.length === 4 && b.every(Number.isFinite)) : [];
+  const report = await read(film, { tmp: a.tmp, cover, progress: (i, n) => { if (tty && i % 30 === 0) process.stdout.write(`\r  reading frames ${i}/${n}`); } });
   if (tty) process.stdout.write('\r' + ' '.repeat(40) + '\r');
   if (report.errors.length) console.error(`the page reported errors while it was read:\n  ${report.errors.join('\n  ')}`);
   if (a.json === true) console.log(JSON.stringify(report, null, 2));

@@ -2,6 +2,48 @@
 
 What changed and why is told at length, in Chinese, in the sections of `README.md` named below.
 
+## 0.6.0 — 2026-12-09
+
+Sound and captions, and two holes in the checks closed (README: 「0.6：声音、字幕，以及读字的时候画面不动」).
+
+- **A score, bound to the film's own cues.** `sound` on a film lays music under it and sounds on its cues by kind
+  (`key`, `land`, `prompt:press`, `*`), taking a list of files in turn, starting early where asked (`lead`), louder
+  for stronger cues and panned with the thread. Change an act's length and the sound moves with it.
+- **`tools/mix.mjs`** mixes the score and measures what a laptop speaker will not tell you: one sound repeated four
+  or more times under 0.12 s apart (it is heard as a pitch, not as hits), a sound more than 12 dB under the rest in
+  its own loudest 60 ms, the peak, loudness by ITU-R BS.1770 with an optional target, how far each handoff lands
+  from a bar line, and sound files nobody listed. `render.mjs --sound` mixes and lays it in; a part of a film now
+  gets the same part of its sound.
+- **`tools/music.mjs`** maps a song: tempo, every beat, bar lines, loudness per bar, quiet gaps, with a confidence
+  and warnings; `--click` lays a click over it to check by ear, `--features` writes a per-frame table of band
+  energies that an act reads with `TL.feature(table, t)`. The tests hold it to 1 BPM and 25 ms on synthesised songs
+  (87 to 140 BPM, 3/4 and 4/4, a drifting tempo), and it is not fooled into half or double speed there. Not tried on
+  recordings.
+- **Tempo.** `tempo: { bpm }` on a film lets acts be `bars`/`beats` long and handoffs `beats` long.
+- **Captions.** `captions` takes SRT, WebVTT (with word times) or a list; the core sets the line being said on a
+  canvas above every act and underlines the word being said. An act may end `through: n`, when caption n ends.
+  `dub` gives the same film another voice track (another language): the film is warped so that its i-th line falls
+  where the dub says its i-th line; `warp` is the same by hand. Every time a film tells the tools is shown time, so
+  check, read, mix and render work on a warped film unchanged.
+- **`read` flags `moving`**: a line must hold still, to within 0.05 px, for as long as it takes to read. It found
+  that the typed sentence in four of the sample films held for about 1.9 s where 2.16 s were needed; those prompts
+  are longer now (demo 19.6 s, styles 19.4 s, turns 25.5 s, three 16.8 s). It also flags `covered`: text under a
+  caption while it is up, under the band kept for a platform's captions, under a film's own `covered` zones or
+  under `--cover`. Captions are their own class.
+- **`check` has a sixth leg, `pure`.** The page is watched from before its first line: a clock read, a random
+  number, a timer asked for while drawing, an animation the browser runs by itself, each with file and line.
+- **What steps stays sharp under motion blur.** In a frame of several exposures, the boxes an act declares as
+  `steps` are taken from the one exposure nearest the frame's instant, if they hold still on screen while the
+  shutter is open. The globe's distance counter had been a smear of two or three numbers whenever the globe turned
+  (`docs/steps.jpg`). A first version also sharpened boxes the camera was carrying across the frame, and a price
+  stood sharp beside its own streaking label; boxes that move now blur with everything else.
+- **`tools/sources.mjs`**: every outside file a film uses against a `sources.json` beside it (source, author,
+  licence, credit, sha256); unlisted, changed and unlicensed files are named, and `--credits` writes the credits.
+- **A sixth sample film, `films/sound`**: the demo's four acts at 100 BPM, every act six beats, every handoff two,
+  all three landings on a bar line; music and twelve sounds made from sine waves and noise by `make.mjs`, nothing
+  downloaded; Chinese captions, English with `?lang=en` (19.2 s becomes 19.8 s). The mix: 38 hits, none in
+  lockstep, none buried, −16.5 LUFS, peak −1 dBFS.
+
 ## 0.5.3 — 2026-12-08
 
 The first version on npm: <https://www.npmjs.com/package/vibing-video>.

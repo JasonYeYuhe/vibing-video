@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: captions, a film cut to them, and a dub</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // Two cards cut to three captions: the first card lasts through the first line, the second through the third.
+  // The second card's title sits low, where the captions are. ?case=
+  //   plain    the captions, set by the core; the third line is too long for the time it is up     → covered, brief
+  //   words    the second line with word timing (WebVTT): the word being said is underlined
+  //   hidden   show: false, the platform is to set them; the band is still kept clear              → covered
+  //   dub      the same film played to another voice with other timings: everything moves to it
+  //   warp     the film by hand at half speed for its first two seconds
+  const CASE = new URLSearchParams(location.search).get('case') || 'plain';
+  const srt = `1
+00:00:00,300 --> 00:00:02,900
+A thread runs through the whole film.
+
+2
+00:00:03,400 --> 00:00:05,200
+Nothing is cut.
+
+3
+00:00:05,400 --> 00:00:05,900
+Every frame is a function of time, and so is every caption.`;
+  const vtt = `WEBVTT
+
+00:00.300 --> 00:02.900
+A thread runs through the whole film.
+
+00:03.400 --> 00:05.200
+<00:03.400>Nothing <00:04.000>is <00:04.400>cut.
+
+00:05.400 --> 00:05.900
+Every frame is a function of time, and so is every caption.`;
+  const dub = `1
+00:00:00,500 --> 00:00:03,500
+一根线贯穿整部片子。
+
+2
+00:00:04,000 --> 00:00:06,500
+没有剪切。
+
+3
+00:00:06,800 --> 00:00:08,800
+每一帧都只由时间决定，字幕也一样。`;
+
+  TL.act('card', {
+    box: [1600, 900], bg: '#1b1f2a',
+    props: { title: { default: '' }, low: { default: false } },
+    setup: p => ({ ...p }),
+    thread: (s, u) => ({ x: 200 + 250 * TL.clamp(u, 0, 4), y: 320, w: 18, h: 18 }),
+    draw(ctx, s) {
+      ctx.fillStyle = '#f2f2f2'; ctx.font = '700 64px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(s.title, 120, s.low ? 860 : 200);
+    },
+  });
+
+  TL.mount(TL.film({
+    width: 1280, height: 720, fps: 30, tail: 0.5,
+    captions: CASE === 'hidden' ? { track: srt, show: false } : CASE === 'words' ? vtt : srt,
+    dub: CASE === 'dub' ? dub : undefined,
+    warp: CASE === 'warp' ? [[4, 2]] : undefined,
+    acts: [
+      { use: 'card', through: 1, props: { title: 'Cut to what is said' } },
+      { use: 'card', through: 3, props: { title: 'Low on the frame', low: true } },
+    ],
+  }), document.getElementById('stage'));
+</script>

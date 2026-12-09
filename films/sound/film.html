@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>Vibing Video · sound</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script src="../../acts/prompt.js"></script>
+<script src="../../acts/globe.js"></script>
+<script src="../../acts/candles.js"></script>
+<script src="../../acts/wordmark.js"></script>
+<script>
+  // The demo's four acts, cut to music and with a score. At 100 BPM every act lasts six beats and every handoff two,
+  // so each act begins on a bar line and the thread lands on one. The sounds sit on the film's cues, not on times:
+  // lengthen an act and they move with it. Everything heard was made by make.mjs from sine waves and noise.
+  //   node tools/mix.mjs films/sound/film.html --out out/sound.wav           the mix, and what was measured in it
+  //   node tools/render.mjs films/sound/film.html --sound --out out/sound.mp4
+  // ?lang=en shows the captions in English, said at other times: the same film, warped to them.
+  const en = new URLSearchParams(location.search).get('lang') === 'en';
+  const zh = `1
+00:00:00,400 --> 00:00:03,300
+一行字，敲下回车。
+
+2
+00:00:05,000 --> 00:00:08,300
+光标飞出去，落在一座城市上。
+
+3
+00:00:09,800 --> 00:00:13,100
+落点成了图表里的第一根蜡烛。
+
+4
+00:00:14,600 --> 00:00:18,200
+最后，它是 i 上的那个点。`;
+  const english = `1
+00:00:00,300 --> 00:00:03,500
+A line of text, and the return key.
+
+2
+00:00:05,200 --> 00:00:08,900
+The caret takes off and lands on a city.
+
+3
+00:00:10,200 --> 00:00:13,600
+Where it lands is the first candle of a chart.
+
+4
+00:00:15,000 --> 00:00:18,800
+And at the end it is the dot on the i.`;
+
+  TL.mount(TL.film({
+    width: 1920, height: 1080, fps: 30, tail: 1.2,
+    thread: { color: '#ff5b2e' },
+    tempo: { bpm: 100 },
+    captions: zh,
+    dub: en ? english : undefined,
+    acts: [
+      { use: 'prompt', beats: 6, props: { text: '把这些画面，串成一条线', hint: '描述你想要的片子…' } },
+      { use: 'globe', beats: 6, handoff: { beats: 2, scale: 1.25, turn: -7 } },
+      { use: 'candles', beats: 6, handoff: { beats: 2, scale: 0.42, turn: 7 } },
+      { use: 'wordmark', beats: 6, props: { tag: '一条线，串起所有画面' }, handoff: { beats: 2, scale: 2.2 } },
+    ],
+    sound: {
+      music: { src: 'music/bed.m4a', from: 'bar', gain: -8, fade: [0.02, 1.0], map: 'music/bed.map.json' },
+      loudness: -16,
+      cues: [
+        { on: 'key', src: ['sounds/key-1.wav', 'sounds/key-2.wav', 'sounds/key-3.wav'], gain: -4 },
+        { on: 'press', src: 'sounds/press.wav', gain: -9 },
+        { on: 'leave', src: 'sounds/whoosh.wav', gain: -15 },
+        { on: 'land', src: 'sounds/land.wav', gain: -13 },
+        { on: 'depart', src: 'sounds/whoosh.wav', gain: -19 },
+        { on: 'arrive', src: 'sounds/land.wav', gain: -19 },
+        { on: 'close', src: ['sounds/pluck-1.wav', 'sounds/pluck-2.wav', 'sounds/pluck-3.wav', 'sounds/pluck-4.wav'], gain: -10 },
+        { on: 'hop', src: 'sounds/pluck-4.wav', gain: -17 },
+        { on: 'settle', src: 'sounds/chime.wav', gain: -10 },
+      ],
+    },
+  }), document.getElementById('stage'));
+</script>
+</html>

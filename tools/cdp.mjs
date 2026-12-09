@@ -113,6 +113,7 @@ export async function launch({ width = 1920, height = 1080, scale = 1, tmp = tmp
     };
     listeners.add(listen);
     await call('Page.enable'); await call('Runtime.enable');
+    if (size.before) await call('Page.addScriptToEvaluateOnNewDocument', { source: size.before });   // runs before the page's own scripts
     await call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: s, mobile: false });
     const loaded = new Promise(r => { onLoad = r; });
     await call('Page.navigate', { url });

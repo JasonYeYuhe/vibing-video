@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vibing Video · test: a film with a score</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; }</style>
+<div id="stage"></div>
+<script src="../../lib/throughline.js"></script>
+<script>
+  // Two acts of taps at 120 bpm: the first lasts two bars, the handoff a bar (it starts and lands on a bar line), the
+  // second a bar and two beats.
+  // ?dir= is the folder the sounds are in (the tests make them), ?case= what the score does:
+  //   score     a tick on every strong tap, a tock on every weak one, a tone under it all, dipped for a moment
+  //   level     the score, brought to −20 LUFS
+  //   lockstep  six ticks 80 ms apart                                                   → lockstep
+  //   buried    one tick at −46 dB under a tone at −6 dB                                → buried
+  //   loud      ticks at +24 dB                                                         → clipped, turned down to −1 dBFS
+  const q = new URLSearchParams(location.search), CASE = q.get('case') || 'score', D = q.get('dir') || '.';
+  const taps = CASE === 'lockstep' ? [0.5, 0.58, 0.66, 0.74, 0.82, 0.9] : [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
+
+  TL.act('taps', {
+    box: [1600, 900], bg: '#141414',
+    thread: (s, u) => ({ x: 300 + 300 * TL.clamp(u, 0, 4), y: 450, w: 16, h: 16 }),
+    cues: () => taps.map((u, i) => ({ u, kind: 'tap', strength: i % 2 ? 0.5 : 1 })),
+    draw(ctx, s, u) { ctx.fillStyle = '#5a6375'; for (const t of taps) if (u >= t) ctx.fillRect(200 + 150 * taps.indexOf(t), 600, 60, 60); },
+  });
+
+  const rules = {
+    level: [{ on: 'tap', min: 0.8, src: `${D}/tick.wav`, gain: -12 }],
+    score: [{ on: 'tap', min: 0.8, src: `${D}/tick.wav`, gain: -12 }, { on: 'taps:tap', max: 0.6, src: [`${D}/tock.wav`], gain: -14 }],
+    lockstep: [{ on: 'tap', src: `${D}/tick.wav`, gain: -12 }],
+    buried: [{ on: 'tap', min: 0.8, src: `${D}/tick.wav`, gain: -46 }],
+    loud: [{ on: '*', src: `${D}/tick.wav`, gain: 24 }],
+  }[CASE];
+  const music = CASE === 'score' || CASE === 'level' ? { src: `${D}/tone.wav`, gain: -24, fade: [0.2, 0.5], dips: [[2.0, 2.5, -12]], map: `${D}/tone.map.json` }
+    : CASE === 'buried' ? { src: `${D}/tone.wav`, gain: -6, fade: 0 } : undefined;
+
+  TL.mount(TL.film({
+    width: 1280, height: 720, fps: 30, tempo: { bpm: 120 },
+    acts: [{ use: 'taps', bars: 2 }, { use: 'taps', bars: 1, beats: 2, handoff: { beats: 4 } }],
+    sound: { music, cues: rules, loudness: CASE === 'level' ? -20 : undefined },
+  }), document.getElementById('stage'));
+</script>

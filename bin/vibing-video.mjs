@@ -18,9 +18,12 @@ const TOOLS = {
   acts: 'the acts on the shelf: what each is, the props it takes, a sheet of stills',
   stills: 'frames of a film as one picture (--handoffs: eight across every handoff)',
   check: 'is it one take? jumps, cuts, pops, flickers, the thread in frame (--control: the slideshow version)',
-  read: 'can the words be read? size, time on screen, contrast, cut off at the edge',
+  read: 'can the words be read? size, time on screen, held still, contrast, cut off, under the captions',
   render: 'film.html → mp4 with motion blur (--final: 4K, 60 fps)',
   cues: 'the instants a sound could sit on, with frame numbers',
+  mix: 'the film\'s score as one sound file: lockstep, buried hits, loudness, handoffs against the bar lines',
+  music: 'a song\'s tempo, beats, bar lines and pauses (--features: a row of band energies per frame)',
+  sources: 'where each outside file came from, its licence and checksum; credits (--add to list one)',
   serve: 'this folder over http on this machine, for films that load ES modules',
 };
 const [name, ...rest] = process.argv.slice(2);

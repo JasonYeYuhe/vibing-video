@@ -309,6 +309,27 @@ test('repeat: an act that goes by the clock is the same picture twice; one that 
   }
 });
 
+test('pure: a random number drawn while setting up, the clock read while drawing, a timer, an animation outside the acts — each named with its line; a seeded film is clean', { skip: noChrome }, async () => {
+  const { HOOK, pure } = await import('../tools/pure.mjs');
+  const impure = fileURLToPath(new URL('./fixtures/impure.html', import.meta.url));
+  const watch = async name => { const { browser, page, film } = await open(impure, { query: { case: name }, before: HOOK }); try { return await pure(page, film); } finally { await browser.close(); } };
+  assert.deepEqual(await watch('clean'), { reads: [], running: [], pure: true });
+  const setup = await watch('setup');
+  assert.equal(setup.pure, false);
+  assert.deepEqual(setup.reads.map(r => [r.what, r.phase, r.where]), [['Math.random()', 'load', 'impure.html:22']]);
+  const clock = await watch('clock');
+  assert.ok(clock.reads.some(r => r.what === 'Date.now()' && r.phase === 'seek' && r.where === 'impure.html:27' && r.n >= 6), JSON.stringify(clock.reads));
+  const later = await watch('later');
+  assert.deepEqual(later.reads.map(r => [r.what, r.phase, r.where]), [['setTimeout()', 'seek', 'impure.html:29']]);
+  const overlay = await watch('overlay');
+  assert.deepEqual(overlay, { reads: [], running: [{ what: 'animation spin', on: 'div.badge' }], pure: false });
+  // Three.js gives every object a random id while it is set up: an id is never drawn, so it is not counted
+  if (three) {
+    const { browser, page, film } = await open(fileURLToPath(new URL('./fixtures/three.html', import.meta.url)), { before: HOOK });
+    try { assert.deepEqual(await pure(page, film), { reads: [], running: [], pure: true }); } finally { await browser.close(); }
+  }
+});
+
 test('not mistakes: a dive five hundred times deeper in nine frames, a page of small text under a slow zoom, a thin bar crossing fast', { skip: noChrome }, async () => {
   const dive = await watchHole('dive');
   assert.ok(dive.fastest > 3000, `the dive is as steep as meant (${Math.round(dive.fastest)} px in a frame)`);

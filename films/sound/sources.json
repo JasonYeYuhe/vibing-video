@@ -1,0 +1,108 @@
+{
+  "files": {
+    "music/bed.m4a": {
+      "role": "music",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "5272c40e72e5f72d769062ba1565ef5cece2db2353e0167e3b29a66a7377d324",
+      "added": "2026-12-09"
+    },
+    "music/bed.map.json": {
+      "role": "music",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "44861830645d9480f9b0a9670adbcc6bd6de16e2811f3ad830056326ea082870",
+      "added": "2026-12-09"
+    },
+    "sounds/chime.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "21fc7e4cf648861116aafa8fa47ebc22a3275b8b4413f8bfa2f11f2e415cd976",
+      "added": "2026-12-09"
+    },
+    "sounds/key-1.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "e4a7da31b09de6185284f15a54844928a72d3614d6d0aeb93565e4e360e57e42",
+      "added": "2026-12-09"
+    },
+    "sounds/key-2.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "e2278e2c7c21a4c99ec3033242300fb950c333ee545464c15ae845b20fcd3f3e",
+      "added": "2026-12-09"
+    },
+    "sounds/key-3.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "8976c59350497682d0898751d436efc19aed347e72edff99df6a3e5d33826595",
+      "added": "2026-12-09"
+    },
+    "sounds/land.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "3ff363408e0462ffa69d2af945365c9034ce0cd1b612271ee3401f7c2e5acb5f",
+      "added": "2026-12-09"
+    },
+    "sounds/pluck-1.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "f7aac67a2fee7bebf724b6e91808724e5979934932615d87fd11b6f2fd34a2f1",
+      "added": "2026-12-09"
+    },
+    "sounds/pluck-2.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "d124d66bafb9075ac4ef9c619e1d803c6ba71b40e6476d84ad9f1c50ddba98eb",
+      "added": "2026-12-09"
+    },
+    "sounds/pluck-3.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "18a46ef4f63eec540492a3e6c64d430ad9d31574bf2bdfe80dcebd52b39f7d20",
+      "added": "2026-12-09"
+    },
+    "sounds/pluck-4.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "d9978b93d44e6b68f179d87858393c1b39b5001d4d6a70cffbdb79b6dad814c3",
+      "added": "2026-12-09"
+    },
+    "sounds/press.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "3cb4c19f422d508d523d546472a5a8b38be1d7d446a202e51f3629a2e0c73796",
+      "added": "2026-12-09"
+    },
+    "sounds/whoosh.wav": {
+      "role": "sound",
+      "source": "make.mjs",
+      "author": "Vibing Video",
+      "licence": "own (MIT, with the rest of the project)",
+      "sha256": "2a67f548c8ec164fdb87f58402015c92b4f4328ed0e7733ff7ddd169410fec07",
+      "added": "2026-12-09"
+    }
+  }
+}

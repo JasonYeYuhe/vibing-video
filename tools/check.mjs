@@ -6,7 +6,7 @@
 //   options: --json report.json   --no-picture (skip the screenshot pass)   --shrink 0.25   --calm 1440
 //            --no-steady (leave everything faster than --calm to the cut test, as before 0.5)
 //
-// Five questions, each answered by measuring:
+// Six questions, each answered by measuring:
 //   model    does the film's own description of itself (thread, camera, the opening of each act) jump anywhere?
 //   picture  do the rendered frames jump anywhere? (independent of what the film says about itself)
 //   local    is any small part of the picture switched on or off at once, or does anything flicker?
@@ -15,6 +15,8 @@
 //            with `steps`, and what changes there is counted, not judged)
 //   thread   is the thread on screen and visible the whole time?
 //   repeat   does seeking to the same instant twice, in a different order, give the same pixels?
+//   pure     is the picture made from the time alone? (no clock, no random number, no timer, nothing the browser
+//            animates by itself — watched from before the page's first line runs; see tools/pure.mjs)
 // Rhythm is reported as numbers, not judged.
 //
 // Exit status 0 when every handoff is carried and nothing jumps, pops or flickers; 1 otherwise.
@@ -24,12 +26,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { args, open, fmt } from './shared.mjs';
 import * as measure from './measure.mjs';
+import { HOOK, pure } from './pure.mjs';
 
 const a = args();
 if (!a._[0]) { console.error('usage: node tools/check.mjs <film.html> [--control] [--json report.json] [--no-picture]'); process.exit(2); }
 
 const control = !!a.control;
-const { browser, page, film } = await open(a._[0], { query: { mode: control ? 'slides' : undefined }, tmp: a.tmp });
+const { browser, page, film } = await open(a._[0], { query: { mode: control ? 'slides' : undefined }, tmp: a.tmp, before: HOOK });
 const report = { film: a._[0], control, duration: film.duration, fps: film.fps, acts: film.acts, handoffs: [] };
 let ok = true, caught = false;
 
@@ -63,6 +66,8 @@ try {
 
   // ── repeat: the same instants, shot in two different orders
   const again = await measure.repeat(page, film);
+  // ── pure: what the page read besides the time, over everything drawn so far and a few instants more
+  const clean = await pure(page, film);
 
   // ── verdicts
   const within = (list, t0, t1) => list.filter(j => j.t >= t0 - dt && j.t <= t1 + dt);
@@ -110,6 +115,13 @@ try {
   if (again.unlike.length || again.shade.length) console.log(`\n  ${[...again.unlike.map(d => differ(d, 'not the same twice')), ...again.shade.map(d => differ(d, 'a shade apart'))].slice(0, 8).join('\n  ')}`);
   if (stray.length || flickers.length) console.log(`\n  ${[...flickers, ...stray].slice(0, 8).map(p => `${p.flicker ? 'flicker' : 'pop'} at ${fmt(p.t, 3)} s, ${p.area} px in the small picture, box ${p.box.join(' ')} (${p.act})`).join('\n  ')}`);
 
+  const pureOk = clean.pure !== false, reads = clean.reads.sort((p, q) => (p.phase === q.phase ? 0 : p.phase === 'load' ? -1 : 1));
+  const said = r => `${r.what} ${r.phase === 'load' ? 'while setting up' : r.phase === 'seek' ? 'while drawing' : 'by itself'} at ${r.where}${r.n > 1 ? ` (${r.n}×)` : ''}`;
+  if (clean.pure === null) line('pure', 'not watched (the page was opened without the hook)', null);
+  else line('pure', pureOk ? 'nothing read a clock or drew a random number; nothing ran by itself'
+    : [...reads.map(said), ...clean.running.map(r => `${r.what} running on ${r.on}`)].slice(0, 2).join('; ') + (reads.length + clean.running.length > 2 ? `; ${reads.length + clean.running.length - 2} more` : ''), pureOk);
+  if (!pureOk && reads.length + clean.running.length > 2) console.log(`\n  ${[...reads.map(said), ...clean.running.map(r => `${r.what} running on ${r.on}`)].slice(0, 8).join('\n  ')}`);
+
   // rhythm: numbers only
   const durs = film.acts.map(x => x.t1 - x.t0), still = model.moved.filter(d => d < 0.5).length / model.moved.length;
   let rest = 0, run = 0;
@@ -121,12 +133,12 @@ try {
   for (let i = 2; i < ways.length; i++) if (ways[i] === ways[i - 1] && ways[i] === ways[i - 2]) same3 = i;
   if (ways.length) line('handoffs', `${ways.join(' · ')}${same3 ? `   (three in a row are "${ways[same3]}": by the third a viewer sees it coming)` : ''}`, null);
 
-  ok = ok && modelOk && pictureOk && localOk && threadOk && repeatOk;
+  ok = ok && modelOk && pictureOk && localOk && threadOk && repeatOk && pureOk;
   const brief = p => ({ t: p.t, share: p.share, box: p.box, act: p.act });
   Object.assign(report, {
     model: { jumps: model.jumps, fastest: Math.max(...model.moved) }, picture: a['no-picture'] ? null : { cuts, biggest, suspects, taken },
     local: a['no-picture'] ? null : { examined: seen.examined, steadied: seen.steadied, skipped: seen.skipped, flickers: flickers.map(brief), pops: stray.map(brief), steps: seen.steps, stepShare: seen.stepShare },
-    thread: { onScreen: onAll, thinnest: thin }, repeat: again,
+    thread: { onScreen: onAll, thinnest: thin }, repeat: again, pure: clean,
     rhythm: { acts: durs, still, longestRest: rest * dt, handoffs: ways }, pass: ok,
   });
 

@@ -1,8 +1,8 @@
 {
   "name": "vibing-video",
-  "version": "0.5.3",
-  "description": "Vibing Video: motion films in one take. Effects made of canvas, HTML, WebGL or Three.js share one contract, one thread is handed from each to the next (through an iris, a frame, a pan, a curtain, a trace, a pass, a flip, or a flood of its colour), and a checker measures whether anything jumps, pops or flickers.",
-  "keywords": ["motion-graphics", "video", "animation", "one-take", "continuity", "canvas", "webgl", "threejs", "motion-blur", "headless-chrome", "agent-skill", "claude-skill"],
+  "version": "0.6.0",
+  "description": "Vibing Video: motion films in one take. Effects made of canvas, HTML, WebGL or Three.js share one contract, one thread is handed from each to the next (through an iris, a frame, a pan, a curtain, a trace, a pass, a flip, or a flood of its colour), and a checker measures whether anything jumps, pops or flickers. A score sits on the film's own cues, acts can be cut to bars and to captions, and a dub warps the whole film to another voice.",
+  "keywords": ["motion-graphics", "video", "animation", "one-take", "continuity", "canvas", "webgl", "threejs", "motion-blur", "headless-chrome", "sound-design", "captions", "beat-detection", "agent-skill", "claude-skill"],
   "repository": { "type": "git", "url": "git+https://github.com/JasonYeYuhe/vibing-video.git" },
   "homepage": "https://jasonyeyuhe.github.io/vibing-video/",
   "bugs": "https://github.com/JasonYeYuhe/vibing-video/issues",
@@ -27,6 +27,9 @@
     "render:mixed": "node tools/render.mjs films/mixed/film.html --out out/mixed.mp4",
     "check:three": "node tools/check.mjs films/three/film.html",
     "render:three": "node tools/render.mjs films/three/film.html --out out/three.mp4",
+    "check:sound": "node tools/check.mjs films/sound/film.html",
+    "mix:sound": "node tools/mix.mjs films/sound/film.html --out out/sound.wav",
+    "render:sound": "node tools/render.mjs films/sound/film.html --sound --out out/sound.mp4",
     "serve": "node tools/serve.mjs",
     "test": "node --test test/*.test.mjs"
   }

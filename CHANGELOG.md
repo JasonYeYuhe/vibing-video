@@ -27,7 +27,8 @@ Sound and captions, and two holes in the checks closed (README: 「0.6：声音�
   check, read, mix and render work on a warped film unchanged.
 - **`read` flags `moving`**: a line must hold still, to within 0.05 px, for as long as it takes to read. It found
   that the typed sentence in four of the sample films held for about 1.9 s where 2.16 s were needed; those prompts
-  are longer now (demo 19.6 s, styles 19.4 s, turns 25.5 s, three 16.8 s). It also flags `covered`: text under a
+  are longer now (demo 19.6 s, styles 19.4 s, turns 25.5 s, three 16.8 s), and so is the film `new` writes (its
+  typed line held for 1.40 s of the 1.66 s it needs; the prompt act is 4.0 s instead of 3.2 s). It also flags `covered`: text under a
   caption while it is up, under the band kept for a platform's captions, under a film's own `covered` zones or
   under `--cover`. Captions are their own class.
 - **`check` has a sixth leg, `pure`.** The page is watched from before its first line: a clock read, a random

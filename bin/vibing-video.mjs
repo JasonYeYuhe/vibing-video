@@ -51,7 +51,7 @@ if (name === '--version' || name === '-v') {
     width: 1920, height: 1080, fps: 30, tail: 1,
     thread: { color: '#ff5b2e' },
     acts: [
-      { use: 'prompt', dur: 3.2, props: { text: 'Say what the film is about' } },
+      { use: 'prompt', dur: 4.0, props: { text: 'Say what the film is about' } },
       { use: 'candles', dur: 4.2, handoff: { dur: 1.2, scale: 0.7, turn: -4 } },
       { use: 'wordmark', dur: 3.6, handoff: { via: 'frame', dur: 1.1, scale: 2.2, turn: 4 } },
     ],
